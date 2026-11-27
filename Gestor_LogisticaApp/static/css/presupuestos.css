@@ -1,0 +1,239 @@
+/* General */
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f4f6f9;
+}
+
+/* Filtro de fecha */
+.filtro-fecha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 30px;
+    padding: 20px 24px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 12px 30px rgba(31, 41, 55, 0.16);
+}
+
+.filtro-fecha__info,
+.filtro-fecha__controles {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.filtro-fecha__info strong,
+.filtro-fecha__info small {
+    display: block;
+}
+
+.filtro-fecha__info strong {
+    color: #252b55;
+    font-size: 16px;
+}
+
+.filtro-fecha__info small {
+    margin-top: 4px;
+    color: #70758a;
+    font-size: 13px;
+}
+
+.filtro-fecha__icono {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    place-items: center;
+    border-radius: 14px;
+    background: #eeedff;
+    color: #5b5fef;
+    font-size: 20px;
+}
+
+.filtro-fecha__campo label {
+    display: block;
+    margin: 0 0 6px;
+    color: #555b70;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.filtro-fecha__campo input {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #d9dbea;
+    border-radius: 10px;
+    background: #fff;
+    color: #30364b;
+    font: inherit;
+}
+
+.filtro-fecha__campo input:focus {
+    border-color: #6865ed;
+    outline: 3px solid rgba(99, 102, 241, 0.15);
+}
+
+.filtro-fecha__controles button,
+.filtro-fecha__limpiar {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.filtro-fecha__controles button {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #fff;
+    box-shadow: 0 5px 12px rgba(79, 70, 229, 0.24);
+}
+
+.filtro-fecha__limpiar {
+    border: 1px solid #dedff0;
+    background: #fff;
+    color: #555b70;
+}
+
+.filtro-fecha__controles button:hover,
+.filtro-fecha__limpiar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgba(31, 41, 55, 0.16);
+}
+
+.filtro-fecha__error {
+    margin: -18px 0 24px;
+    color: #b42318;
+    font-weight: 600;
+}
+
+/* Título */
+h2 {
+    margin-bottom: 15px;
+    color: #333;
+}
+
+/* Tabla */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Encabezados */
+thead th {
+    background-color: #2f4050;
+    color: #ffffff;
+    padding: 10px;
+    text-align: left;
+}
+
+/* Celdas */
+tbody td, tfoot td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+/* Filas */
+tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+/* Fila pagada */
+tbody tr[style*="background-color: #c8f7c5"] {
+    background-color: #d4edda !important;
+}
+
+/* Totales */
+tfoot tr {
+    background-color: #f0f0f0;
+}
+
+tfoot tr:first-child {
+    font-weight: bold;
+}
+
+tfoot tr:last-child {
+    font-weight: bold;
+    text-align: center;
+    background-color: #e2e8f0;
+}
+
+/* Acciones */
+td a {
+    text-decoration: none;
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+td a:first-child {
+    color: #1c7ed6;
+}
+
+td a:last-child {
+    color: #d6336c;
+}
+
+td a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .filtro-fecha {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 18px;
+        padding: 18px;
+    }
+
+    .filtro-fecha__controles {
+        flex-wrap: wrap;
+    }
+
+    .filtro-fecha__campo {
+        flex: 1 1 100%;
+    }
+
+    .filtro-fecha__campo input {
+        width: 100%;
+    }
+
+    table, thead, tbody, th, td, tr {
+        display: block;
+    }
+
+    thead {
+        display: none;
+    }
+
+    tbody tr {
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        padding: 10px;
+    }
+
+    tbody td {
+        display: flex;
+        justify-content: space-between;
+        border: none;
+    }
+
+    tbody td::before {
+        font-weight: bold;
+        content: attr(data-label);
+    }
+}

@@ -1,0 +1,19 @@
+{% load static %}
+<script src="{% static 'js/moneda.js' %}"></script>
+<h2>Editar Deuda</h2>
+
+<form method="post">
+    {% csrf_token %}
+
+    <label>Descripción</label>
+    <input type="text" name="descripcion" value="{{ deuda.descripcion }}">
+
+    <label>Total</label>
+    <input type="text" class="moneda" name="total" value="{{ deuda.total|stringformat:'s' }}">
+
+
+    <label>Fecha</label>
+    <input type="date" name="fecha" value="{{ deuda.fecha|date:'Y-m-d' }}">
+
+    <button type="submit">Guardar cambios</button>
+</form>

@@ -1,0 +1,14 @@
+{% load static %}
+<script src="{% static 'js/moneda.js' %}"></script>
+<form method="post">
+    {% csrf_token %}
+
+    <label>Monto</label>
+    <input type="text" class="moneda" name="monto" value="{{ pago.monto|stringformat:'s' }}">
+
+    <label>Fecha</label>
+    <input type="date" name="fecha" value="{{ pago.fecha|date:'Y-m-d' }}">
+
+    <button type="submit">Guardar</button>
+</form>
+

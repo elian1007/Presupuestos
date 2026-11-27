@@ -1,0 +1,88 @@
+{% load static helpers %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Créditos libres</title>
+    <script src="{% static 'js/moneda.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/presupuestos.css' %}">
+    <link rel="stylesheet" href="{% static 'css/creditos_libres.css' %}">
+</head>
+<body>
+<div class="cl-wrap">
+    <h2>Créditos con abonos libres</h2>
+    {% if error %}<p class="cl-error">{{ error }}</p>{% endif %}
+
+    <div class="cl-card">
+        <h3>Nuevo crédito</h3>
+        <form method="post" class="cl-form">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="crear">
+            <input type="text" name="descripcion" placeholder="Descripción" required>
+            <input type="text" class="moneda" name="total" placeholder="Total" required>
+            <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required>
+            <input type="text" name="observaciones" placeholder="Observaciones">
+            <button type="submit" class="cl-btn">Crear</button>
+        </form>
+    </div>
+
+    {% for c in creditos %}
+    <div class="cl-card">
+        <h3>{{ c.descripcion }}</h3>
+        <div class="cl-resumen">
+            <span>Total: {{ c.total|miles }}</span>
+            <span>Pagado: {{ c.pagado|miles }}</span>
+            {% if c.saldo <= 0 %}
+                <span class="cl-pagado">✔ Pagado</span>
+            {% else %}
+                <span class="cl-saldo">Saldo: {{ c.saldo|miles }}</span>
+            {% endif %}
+        </div>
+
+        <form method="post" class="cl-form">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="abonar">
+            <input type="hidden" name="credito_id" value="{{ c.id }}">
+            <input type="text" class="moneda" name="monto" placeholder="Monto del abono" required>
+            <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required>
+            <input type="text" name="nota" placeholder="Nota">
+            <button type="submit" class="cl-btn">Registrar abono</button>
+        </form>
+
+        <table>
+            <thead><tr><th>Fecha</th><th>Monto</th><th>Nota</th><th>Acciones</th></tr></thead>
+            <tbody>
+            {% for a in c.abonos.all %}
+                <tr>
+                    <td>{{ a.fecha|date:"d/m/Y" }}</td>
+                    <td>{{ a.monto|miles }}</td>
+                    <td>{{ a.nota }}</td>
+                    <td class="cl-actions">
+                        <a class="cl-btn cl-btn-sm" href="{% url 'editar_abono_libre' a.id %}">Editar</a>
+                        <form method="post" class="cl-inline" onsubmit="return confirm('¿Eliminar abono?')">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="eliminar_abono">
+                            <input type="hidden" name="abono_id" value="{{ a.id }}">
+                            <button type="submit" class="cl-btn cl-btn-red cl-btn-sm">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4">Sin abonos</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <form method="post" class="cl-form" onsubmit="return confirm('¿Eliminar crédito y sus abonos?')">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="eliminar_credito">
+            <input type="hidden" name="credito_id" value="{{ c.id }}">
+            <button type="submit" class="cl-btn cl-btn-red cl-btn-sm">Eliminar crédito</button>
+        </form>
+    </div>
+    {% empty %}
+    <p>No hay créditos registrados.</p>
+    {% endfor %}
+</div>
+</body>
+</html>

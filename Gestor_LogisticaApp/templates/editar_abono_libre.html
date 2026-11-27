@@ -1,0 +1,24 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/presupuestos.css' %}">
+<script src="{% static 'js/moneda.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/creditos_libres.css' %}">
+
+<div class="cl-wrap cl-narrow">
+    <div class="cl-card">
+        <h2>Editar abono — {{ abono.credito.descripcion }}</h2>
+        {% if error %}<p class="cl-error">{{ error }}</p>{% endif %}
+        <form method="post" class="cl-form cl-col">
+            {% csrf_token %}
+            <label>Monto</label>
+            <input type="text" class="moneda" name="monto" value="{{ abono.monto|stringformat:'s' }}" required>
+            <label>Fecha</label>
+            <input type="date" name="fecha" value="{{ abono.fecha|date:'Y-m-d' }}" required>
+            <label>Nota</label>
+            <input type="text" name="nota" value="{{ abono.nota }}">
+            <div class="cl-actions">
+                <button type="submit" class="cl-btn">Guardar</button>
+                <a href="{% url 'creditos_libres' %}" class="cl-btn cl-btn-gray">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

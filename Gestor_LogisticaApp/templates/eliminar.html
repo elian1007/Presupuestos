@@ -1,0 +1,211 @@
+<div class="contenedor">
+<h2>Eliminar Presupuesto</h2>
+<p>¿Está seguro de eliminar este registro?</p>
+<form method="post">
+        {% csrf_token %}
+        <div class="respuesta">
+            <button type="submit">Sí, eliminar</button>
+            <a href="{% url 'lista_presupuestos' %}">Cancelar</a>
+        </div>
+    </form>
+</div>
+<style>
+/* =======================
+   BASE
+======================= */
+* {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #eef2f7, #dce6f2);
+    margin: 0;
+    padding: 40px 20px;
+    color: #2c3e50;
+}
+
+h2, h3 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* =======================
+   FORMULARIOS
+======================= */
+form {
+    max-width: 450px;
+    margin: auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.1);
+    animation: fadeUp .6s ease;
+}
+
+label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 12px;
+    display: block;
+}
+
+input, textarea {
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccd1d9;
+    transition: .3s;
+}
+
+textarea {
+    resize: none;
+    min-height: 80px;
+}
+
+input:focus, textarea:focus {
+    outline: none;
+    border-color: #4a90e2;
+    box-shadow: 0 0 0 3px rgba(74,144,226,.2);
+}
+
+/* =======================
+   BOTONES
+======================= */
+button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4a90e2, #357ABD);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,.15);
+}
+
+/* =======================
+   TABLAS
+======================= */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 25px 0;
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 15px rgba(0,0,0,.08);
+}
+
+thead {
+    background: #4a90e2;
+    color: white;
+}
+
+th, td {
+    padding: 12px;
+    text-align: center;
+    font-size: 14px;
+}
+
+tbody tr {
+    transition: background .2s;
+}
+
+tbody tr:hover {
+    background: #f4f8ff;
+}
+
+/* Estado pagado */
+tbody tr[style*="background-color"] {
+    background: #d9f7d9 !important;
+}
+
+/* Totales */
+tfoot tr {
+    font-weight: bold;
+    background: #f2f4f8;
+}
+
+/* =======================
+   LINKS / ACCIONES
+======================= */
+a {
+    text-decoration: none;
+    font-weight: 600;
+    color: #357ABD;
+    transition: .2s;
+}
+
+a:hover {
+    color: #1f5fa8;
+}
+
+td a {
+    margin: 0 6px;
+}
+
+/* =======================
+   ELIMINAR
+======================= */
+.contenedor {
+    max-width: 400px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.1);
+    text-align: center;
+    animation: fadeUp .6s ease;
+}
+
+.respuesta {
+    display: flex;
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.respuesta a {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    background: #f5f5f5;
+}
+
+/* =======================
+   ANIMACIONES
+======================= */
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =======================
+   RESPONSIVE
+======================= */
+@media (max-width: 768px) {
+    table {
+        font-size: 12px;
+    }
+
+    form, .contenedor {
+        padding: 20px;
+    }
+}
+
+</style>

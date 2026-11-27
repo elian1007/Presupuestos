@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+{% load static helpers %}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Créditos</title>
+    <script src="{% static 'js/moneda.js' %}"></script>
+</head>
+<body>
+
+<div class="contenedor">
+    <h2>Gestión de Créditos</h2>
+
+    <!-- Crear deuda -->
+    <form method="post">
+        {% csrf_token %}
+        <h3>Nueva Deuda</h3>
+
+
+<div class="campo">
+    <label>Descripción</label>
+    <input
+        type="text"
+        name="descripcion"
+        placeholder="Ej: JBL Tune 780NC"
+        required
+    >
+</div>
+
+<div class="campo">
+    <label>Total Deuda</label>
+    <input
+        type="text"
+        class="moneda"
+        name="total"
+        placeholder="Ej: 1356000"
+        required
+    >
+</div>
+
+<div class="campo">
+    <label>Valor de la cuota</label>
+    <input
+        type="text"
+        class="moneda"
+        name="valor_cuota"
+        placeholder="Ej: 339000"
+        required
+    >
+</div>
+
+<div class="campo">
+    <label>Día de pago</label>
+    <input
+        type="number"
+        name="dia_pago"
+        min="1"
+        max="31"
+        placeholder="Ej: 13"
+        required
+    >
+</div>
+
+<div class="campo">
+    <label>Fecha de la primera cuota</label>
+    <input
+        type="date"
+        name="fecha"
+        required
+    >
+</div>
+
+<div class="campo">
+    <label>Número de cuotas</label>
+    <input
+        type="number"
+        name="numero_cuotas"
+        min="1"
+        placeholder="Ej: 4"
+        required
+    >
+</div>
+
+        <button type="submit" name="crear">Guardar Deuda</button>
+    </form>
+
+    <hr>
+
+    <!-- Listado de deudas -->
+    <h3>Mis Deudas</h3>
+
+    {% for deuda in deudas %}
+        <div class="card" style="--progreso: {{ deuda.progreso|floatformat:2 }}%; --color: {{ deuda.color_progreso }};">
+            
+            <p>Progreso: {{ deuda.progreso }}%</p>
+            <p><strong>{{ deuda.descripcion }}</strong></p>
+            <p>Total: {{ deuda.total|miles }}</p>
+            <p>Pagado: {{ deuda.pagado|miles }}</p>
+            <p>Saldo: {{ deuda.saldo|miles }}</p>
+
+            <!-- FORM PARA ABONAR -->
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="deuda_id" value="{{ deuda.id }}">
+                <input type="text" class="moneda" name="monto" placeholder="Abono">
+                <button type="submit" name="abonar">Abonar</button>
+            </form>
+
+            <!-- BOTÓN EDITAR DEUDA -->
+            <a href="{% url 'editar_credito' deuda.id %}" class="btn">Editar Crédito</a>
+
+                        <!-- BOTÓN ELIMINAR DEUDA -->
+                        <form method="post" action="{% url 'eliminar_credito' deuda.id %}" style="display:inline;"
+                              onsubmit="return confirm('¿Eliminar este crédito, sus pagos y sus cuotas generadas? Esta acción no se puede deshacer.')">
+                            {% csrf_token %}
+                            <button type="submit" style="background:#ef4444;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;">Eliminar Crédito</button>
+                        </form>
+            <!-- LISTADO DE PAGOS -->
+            <div style="margin-top:10px;">
+                <strong>Pagos:</strong>
+
+                {% for pago in deuda.pagos.all %}
+                    <div style="margin-top:6px; padding:8px; background:#f9fafb; border-radius:8px;">
+                        {{ pago.fecha }} - {{ pago.monto|miles }}
+
+                        <a href="{% url 'editar_pago' pago.id %}" class="btn">Editar</a>
+                    </div>
+                {% empty %}
+                    <p style="font-size:12px;">Sin pagos aún</p>
+                {% endfor %}
+            </div>
+
+        </div>
+    {% empty %}
+        <p>No tienes deudas registradas</p>
+    {% endfor %}
+<a href="{% url 'lista_presupuestos' %}">Lista de Presupuestos</a>
+
+</div>
+
+</body>
+</html>
+
+<style>
+:root {
+    --primary: #6c63ff;
+    --primary-dark: #554ee0;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --text: #1f2937;
+    --subtext: #6b7280;
+    --bg-glass: rgba(255,255,255,0.75);
+}
+
+/* RESET */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* BODY */
+body {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at top, #7c7cff, #4c1d95);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* CONTENEDOR */
+.contenedor {
+    width: 540px;
+    padding: 25px;
+    border-radius: 20px;
+    background: var(--bg-glass);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+
+/* TITULOS */
+h2 {
+    text-align: center;
+    color: var(--text);
+    margin-bottom: 10px;
+}
+
+h3 {
+    margin: 20px 0 10px;
+    color: var(--subtext);
+    font-weight: 500;
+}
+
+/* CAMPOS */
+.campo {
+    margin-bottom: 16px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.9);
+    outline: none;
+    transition: all 0.25s ease;
+}
+
+input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.2);
+}
+
+/* BOTONES */
+button {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 5px;
+}
+
+button:hover {
+    transform: translateY(-2px);
+}
+
+/* BOTON SECUNDARIO */
+.btn {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.05);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+}
+
+/* TARJETAS */
+.card {
+    margin-top: 15px;
+    padding: 16px;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    position: relative;
+    overflow: hidden;
+}
+
+/* BARRA DE PROGRESO */
+.card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 6px;
+    width: var(--progreso);
+    background: var(--color);
+}
+
+/* TEXTO */
+.card p {
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: var(--text);
+}
+</style>

@@ -1,0 +1,18 @@
+.cl-wrap { max-width: 960px; margin: 20px auto; padding: 0 12px; }
+.cl-narrow { max-width: 460px; }
+.cl-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 16px 20px; margin-bottom: 18px; }
+.cl-card h3 { margin: 0 0 8px; color: #2f4050; }
+.cl-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.cl-col { flex-direction: column; align-items: stretch; }
+.cl-form input { padding: 8px; border: 1px solid #ccd; border-radius: 4px; }
+.cl-btn { background: #2f4050; color: #fff; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; }
+.cl-btn:hover { opacity: .9; }
+.cl-btn-gray { background: #888; }
+.cl-btn-red { background: #c0392b; }
+.cl-btn-sm { padding: 4px 10px; font-size: 13px; }
+.cl-error { color: #c0392b; font-weight: bold; }
+.cl-resumen { display: flex; gap: 20px; flex-wrap: wrap; margin: 6px 0 10px; }
+.cl-saldo { font-weight: bold; color: #c0392b; }
+.cl-pagado { color: #27ae60; font-weight: bold; }
+.cl-actions { display: flex; gap: 6px; }
+.cl-inline { display: inline; }
