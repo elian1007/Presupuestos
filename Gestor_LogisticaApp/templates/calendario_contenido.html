@@ -1,0 +1,53 @@
+<main class="calendario" id="contenido-calendario">
+    <header class="calendario-cabecera">
+        <h1>Festivos de Colombia · {{ mes_nombre }} {{ año }}</h1>
+        <nav class="calendario-nav" aria-label="Cambiar mes">
+            {% if puede_ir_anterior %}
+                <a class="calendario-nav__link" href="{% url 'calendario' %}?año={{ mes_anterior.0 }}&amp;mes={{ mes_anterior.1 }}{% if modo_modal %}&amp;modal=1{% endif %}" aria-label="Mes anterior">
+                    <i class="fa-solid fa-chevron-left"></i> Anterior
+                </a>
+            {% endif %}
+            {% if puede_ir_siguiente %}
+                <a class="calendario-nav__link" href="{% url 'calendario' %}?año={{ mes_siguiente.0 }}&amp;mes={{ mes_siguiente.1 }}{% if modo_modal %}&amp;modal=1{% endif %}" aria-label="Mes siguiente">
+                    Siguiente <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <table class="calendario-tabla">
+        <thead>
+            <tr>
+                <th scope="col">Lun</th><th scope="col">Mar</th><th scope="col">Mié</th>
+                <th scope="col">Jue</th><th scope="col">Vie</th><th scope="col">Sáb</th>
+                <th scope="col">Dom</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for semana in semanas %}
+                <tr>
+                    {% for dia in semana %}
+                        <td class="{% if not dia.es_mes_actual %}fecha-otra{% endif %}{% if dia.festivos %} fecha-festiva{% endif %}{% if dia.es_hoy %} fecha-hoy{% endif %}">
+                            <span class="dia-numero">
+                                {{ dia.fecha.day }}
+                                {% if dia.es_hoy %}<span class="indicador-hoy">Hoy</span>{% endif %}
+                            </span>
+                            {% for nombre in dia.festivos %}
+                                <span class="nombre-festivo">{{ nombre }}</span>
+                            {% endfor %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <footer class="calendario-pie">
+        <span class="leyenda-festivo"><i class="fa-solid fa-circle"></i> Festivo nacional de Colombia</span>
+        {% if not modo_modal %}
+            <a class="volver-presupuestos" href="{% url 'lista_presupuestos' %}">
+                <i class="fa-solid fa-arrow-left"></i> Volver a presupuestos
+            </a>
+        {% endif %}
+    </footer>
+</main>

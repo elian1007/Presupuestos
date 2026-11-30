@@ -6,6 +6,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 
 urlpatterns = [
     path('', views.lista_presupuestos, name='lista_presupuestos'),
+    path('calendario/', views.calendario, name='calendario'),
     path('index/', views.index, name='index'),
     path('pagar/<int:id>/', views.pagar_presupuesto, name='pagar_presupuesto'),
     path('editar/<int:id>/', views.editar_presupuesto, name='editar_presupuesto'),

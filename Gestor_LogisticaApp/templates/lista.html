@@ -1,8 +1,26 @@
 {% load static helpers %}
-<link rel="stylesheet" href="{% static 'css/presupuestos.css' %}">
+<link rel="stylesheet" href="{% static 'css/presupuestos.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/calendario.css' %}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
-<h2>Presupuestos por fecha</h2>
+<div class="pagina-cabecera">
+    <h2>Presupuestos por fecha</h2>
+    <a id="abrir-calendario" class="enlace-calendario" href="{% url 'calendario' %}?modal=1">
+        <i class="fa-solid fa-calendar-days"></i> Ver calendario
+    </a>
+</div>
+
+<dialog id="modal-calendario" aria-labelledby="modal-calendario-titulo">
+    <div class="modal-calendario__cabecera">
+        <strong id="modal-calendario-titulo">Calendario de festivos de Colombia</strong>
+        <button type="button" class="modal-calendario__cerrar" aria-label="Cerrar calendario">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+    <div class="modal-calendario__contenido" id="modal-calendario-contenido">
+        {% include "calendario_contenido.html" %}
+    </div>
+</dialog>
 
 <form method="get" class="filtro-fecha">
     <div class="filtro-fecha__info">
@@ -542,4 +560,53 @@ behavior:"smooth"
 });
 
 }
+
+const enlaceCalendario = document.getElementById("abrir-calendario");
+const modalCalendario = document.getElementById("modal-calendario");
+
+enlaceCalendario.addEventListener("click", function (event) {
+    event.preventDefault();
+    modalCalendario.showModal();
+});
+
+modalCalendario.querySelector(".modal-calendario__cerrar").addEventListener("click", function () {
+    modalCalendario.close();
+});
+
+modalCalendario.addEventListener("click", async function (event) {
+    const enlaceMes = event.target.closest("a.calendario-nav__link");
+    if (!enlaceMes) {
+        return;
+    }
+
+    event.preventDefault();
+    const contenidoActual = modalCalendario.querySelector("#contenido-calendario");
+    contenidoActual.setAttribute("aria-busy", "true");
+
+    try {
+        const respuesta = await fetch(enlaceMes.href);
+        if (!respuesta.ok) {
+            throw new Error("No fue posible cargar el mes solicitado.");
+        }
+
+        const html = await respuesta.text();
+        const documento = new DOMParser().parseFromString(html, "text/html");
+        const nuevoContenido = documento.querySelector("#contenido-calendario");
+        if (!nuevoContenido) {
+            throw new Error("La respuesta no contiene el calendario.");
+        }
+
+        contenidoActual.replaceWith(nuevoContenido);
+    } catch (error) {
+        contenidoActual.removeAttribute("aria-busy");
+        let aviso = modalCalendario.querySelector(".modal-calendario__error");
+        if (!aviso) {
+            aviso = document.createElement("p");
+            aviso.className = "modal-calendario__error";
+            aviso.setAttribute("role", "alert");
+            modalCalendario.querySelector(".modal-calendario__cabecera").after(aviso);
+        }
+        aviso.textContent = "No se pudo cargar el mes. Intenta de nuevo.";
+    }
+});
 </script>

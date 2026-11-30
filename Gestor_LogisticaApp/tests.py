@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import Deuda, Pago, Presupuesto
+from .views import _festivos_colombia
 
 
 class RegistrarPresupuestoTests(TestCase):
@@ -52,6 +53,69 @@ class FiltroPresupuestoTests(TestCase):
         self.assertContains(response, 'Fecha seleccionada')
         self.assertNotContains(response, 'Otra fecha')
         self.assertEqual(len(response.context['tablas']), 1)
+
+
+class CalendarioFestivosTests(TestCase):
+    def test_moveable_holidays_follow_colombian_calendar_rules(self):
+        festivos = _festivos_colombia(2026)
+
+        self.assertIn('Viernes Santo', festivos[date(2026, 4, 3)])
+        self.assertIn('Ascensión del Señor', festivos[date(2026, 5, 18)])
+        self.assertIn('Corpus Christi', festivos[date(2026, 6, 8)])
+        self.assertIn('Sagrado Corazón', festivos[date(2026, 6, 15)])
+
+    def test_calendar_displays_colombian_holidays_for_selected_month(self):
+        response = self.client.get(
+            reverse('calendario'),
+            {'año': '2026', 'mes': '1'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Festivos de Colombia · enero 2026')
+        self.assertContains(response, 'Año Nuevo')
+        self.assertContains(response, 'Día de los Reyes Magos')
+
+    def test_calendar_rejects_invalid_month(self):
+        response = self.client.get(
+            reverse('calendario'),
+            {'año': '2026', 'mes': '13'},
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_calendar_marks_today(self):
+        hoy = date.today()
+        response = self.client.get(
+            reverse('calendario'),
+            {'año': hoy.year, 'mes': hoy.month},
+        )
+
+        self.assertTrue(
+            any(
+                dia['es_hoy']
+                for semana in response.context['semanas']
+                for dia in semana
+            )
+        )
+        self.assertContains(response, 'class="indicador-hoy">Hoy</span>')
+
+    def test_calendar_navigation_stays_in_modal_mode(self):
+        response = self.client.get(
+            reverse('calendario'),
+            {'año': '2026', 'mes': '1', 'modal': '1'},
+        )
+
+        self.assertTrue(response.context['modo_modal'])
+        self.assertContains(response, 'mes=2&amp;modal=1')
+
+    def test_budget_screen_has_calendar_link(self):
+        response = self.client.get(reverse('lista_presupuestos'))
+
+        self.assertContains(response, reverse('calendario'))
+        self.assertContains(response, 'Ver calendario')
+        self.assertContains(response, 'id="contenido-calendario"')
+        self.assertContains(response, 'class="calendario-tabla"')
+        self.assertNotContains(response, '<iframe')
 
 
 class CreditosAbonosTests(TestCase):

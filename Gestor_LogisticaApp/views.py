@@ -4,14 +4,15 @@ from django.db.models.functions import Coalesce
 from Gestor_LogisticaApp.models import Presupuesto, Deuda,Pago
 from collections import defaultdict
 from django.db.models import DecimalField
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from datetime import date
-from calendar import monthrange
+from calendar import Calendar, monthrange
 from decimal import Decimal
 from django.utils.dateparse import parse_date
 from django.db import transaction
 from django.db.models import F, Sum, Value, DecimalField
 from django.db.models.functions import Coalesce
+from django.http import HttpResponseBadRequest
 
 def index(request):
     if request.method == 'POST':
@@ -113,9 +114,6 @@ def lista_presupuestos(request):
             ),
         )
 
-        # -------------------------------------------------
-        # TOTAL QUE TODAVÍA FALTA POR PAGAR
-        # -------------------------------------------------
 
         total_saldo = (
             totales['total_pagar'] - totales['total_abono']
@@ -169,15 +167,123 @@ def lista_presupuestos(request):
             'estado': estado,
         })
 
-    return render(
-        request,
-        'lista.html',
-        {
-            'tablas': tablas,
-            'fecha_filtro': fecha_filtro,
-            'error_fecha': error_fecha,
-        }
+    contexto = {
+        'tablas': tablas,
+        'fecha_filtro': fecha_filtro,
+        'error_fecha': error_fecha,
+    }
+    hoy = date.today()
+    contexto.update(_contexto_calendario(hoy.year, hoy.month, modo_modal=True))
+    return render(request, 'lista.html', contexto)
+
+
+def _domingo_pascua(año):
+    a = año % 19
+    b = año // 100
+    c = año % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mes = (h + l - 7 * m + 114) // 31
+    dia = (h + l - 7 * m + 114) % 31 + 1
+    return date(año, mes, dia)
+
+
+def _lunes_siguiente(fecha):
+    return fecha + timedelta(days=(7 - fecha.weekday()) % 7)
+
+
+def _festivos_colombia(año):
+    festivos = defaultdict(list)
+
+    def agregar(fecha, nombre, trasladable=False):
+        if trasladable:
+            fecha = _lunes_siguiente(fecha)
+        festivos[fecha].append(nombre)
+
+    fechas_fijas = (
+        (1, 1, 'Año Nuevo', False),
+        (1, 6, 'Día de los Reyes Magos', True),
+        (3, 19, 'Día de San José', True),
+        (5, 1, 'Día del Trabajo', False),
+        (6, 29, 'San Pedro y San Pablo', True),
+        (7, 20, 'Día de la Independencia', False),
+        (8, 7, 'Batalla de Boyacá', False),
+        (8, 15, 'Asunción de la Virgen', True),
+        (10, 12, 'Día de la Raza', True),
+        (11, 1, 'Día de Todos los Santos', True),
+        (11, 11, 'Independencia de Cartagena', True),
+        (12, 8, 'Inmaculada Concepción', False),
+        (12, 25, 'Navidad', False),
     )
+    for mes, dia, nombre, trasladable in fechas_fijas:
+        agregar(date(año, mes, dia), nombre, trasladable)
+
+    pascua = _domingo_pascua(año)
+    agregar(pascua - timedelta(days=3), 'Jueves Santo')
+    agregar(pascua - timedelta(days=2), 'Viernes Santo')
+    agregar(pascua + timedelta(days=39), 'Ascensión del Señor', True)
+    agregar(pascua + timedelta(days=60), 'Corpus Christi', True)
+    agregar(pascua + timedelta(days=68), 'Sagrado Corazón', True)
+    return festivos
+
+
+def _contexto_calendario(año, mes, modo_modal=False):
+    festivos = _festivos_colombia(año)
+    hoy = date.today()
+    semanas = [
+        [
+            {
+                'fecha': fecha,
+                'es_mes_actual': fecha.month == mes,
+                'es_hoy': fecha == hoy,
+                'festivos': festivos.get(fecha, []),
+            }
+            for fecha in semana
+        ]
+        for semana in Calendar(firstweekday=0).monthdatescalendar(año, mes)
+    ]
+    nombres_meses = (
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    )
+    mes_anterior = (año - 1, 12) if mes == 1 and año > 1 else (año, mes - 1)
+    mes_siguiente = (año + 1, 1) if mes == 12 and año < 9999 else (año, mes + 1)
+
+    return {
+        'semanas': semanas,
+        'mes_nombre': nombres_meses[mes - 1],
+        'año': año,
+        'mes': mes,
+        'modo_modal': modo_modal,
+        'mes_anterior': mes_anterior,
+        'mes_siguiente': mes_siguiente,
+        'puede_ir_anterior': mes > 1 or año > 1,
+        'puede_ir_siguiente': mes < 12 or año < 9999,
+    }
+
+
+def calendario(request):
+    hoy = date.today()
+    try:
+        año = int(request.GET.get('año', hoy.year))
+        mes = int(request.GET.get('mes', hoy.month))
+    except (TypeError, ValueError):
+        return HttpResponseBadRequest('El año y el mes deben ser números válidos.')
+
+    if not 1 <= año <= 9999 or not 1 <= mes <= 12:
+        return HttpResponseBadRequest('El año o el mes están fuera del rango válido.')
+
+    modo_modal = request.GET.get('modal') == '1'
+    contexto = _contexto_calendario(año, mes, modo_modal=modo_modal)
+    plantilla = 'calendario_contenido.html' if modo_modal else 'calendario.html'
+    return render(request, plantilla, contexto)
 
 
 def editar_presupuesto(request, id):
@@ -225,17 +331,7 @@ def sumar_mes(fecha, meses=1):
 
 
 def calcular_fecha_programacion(fecha_vencimiento):
-    """
-    Decide en qué quincena debe aparecer una cuota.
 
-    Ejemplo:
-
-    Vence 13/09/2026
-    → programación 31/08/2026
-
-    Vence 25/09/2026
-    → programación 15/09/2026
-    """
 
     # Cuotas del día 1 al 15
     # se preparan en la quincena anterior
