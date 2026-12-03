@@ -1,52 +1,123 @@
 <main class="calendario" id="contenido-calendario">
     <header class="calendario-cabecera">
-        <h1>Festivos de Colombia · {{ mes_nombre }} {{ año }}</h1>
+        <div class="calendario-cabecera__titulo">
+            <p class="calendario-etiqueta">Agenda personal</p>
+            <h1>Festivos de Colombia · {{ mes_nombre }} {{ año }}</h1>
+        </div>
         <nav class="calendario-nav" aria-label="Cambiar mes">
             {% if puede_ir_anterior %}
                 <a class="calendario-nav__link" href="{% url 'calendario' %}?año={{ mes_anterior.0 }}&amp;mes={{ mes_anterior.1 }}{% if modo_modal %}&amp;modal=1{% endif %}" aria-label="Mes anterior">
-                    <i class="fa-solid fa-chevron-left"></i> Anterior
+                    <i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Anterior
                 </a>
             {% endif %}
             {% if puede_ir_siguiente %}
                 <a class="calendario-nav__link" href="{% url 'calendario' %}?año={{ mes_siguiente.0 }}&amp;mes={{ mes_siguiente.1 }}{% if modo_modal %}&amp;modal=1{% endif %}" aria-label="Mes siguiente">
-                    Siguiente <i class="fa-solid fa-chevron-right"></i>
+                    Siguiente <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                 </a>
             {% endif %}
         </nav>
     </header>
 
-    <table class="calendario-tabla">
-        <thead>
-            <tr>
-                <th scope="col">Lun</th><th scope="col">Mar</th><th scope="col">Mié</th>
-                <th scope="col">Jue</th><th scope="col">Vie</th><th scope="col">Sáb</th>
-                <th scope="col">Dom</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for semana in semanas %}
+    <section class="calendario-herramientas" aria-label="Eventos y conteo de días"
+             data-hoy="{{ hoy|date:'Y-m-d' }}">
+        <form class="evento-form calendario-herramienta" method="post"
+              action="{% url 'calendario' %}?a%C3%B1o={{ año }}&amp;mes={{ mes }}{% if modo_modal %}&amp;modal=1{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="crear_evento">
+            <h2><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i> Agregar evento</h2>
+            <p class="calendario-herramienta__ayuda">Guarda una fecha importante en tu agenda.</p>
+            <div class="calendario-herramienta__campos">
+                <label>
+                    Evento
+                    <input type="text" name="titulo_evento" maxlength="120" required
+                           value="{{ titulo_evento }}" placeholder="Ej. Cumpleaños"
+                           aria-label="Nombre del evento">
+                </label>
+                <label>
+                    Fecha
+                    <input type="date" name="fecha_evento" value="{{ fecha_evento }}" required>
+                </label>
+                <button type="submit">Guardar evento <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+            </div>
+            {% if error_evento %}
+                <p class="calendario-error" role="alert">{{ error_evento }}</p>
+            {% endif %}
+        </form>
+
+        <form class="contador-form calendario-herramienta">
+            <h2><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Contar días</h2>
+            <p class="calendario-herramienta__ayuda">Calcula el tiempo transcurrido o lo que falta.</p>
+            <div class="calendario-herramienta__campos">
+                <label>
+                    Fecha
+                    <input type="date" name="fecha_conteo" required>
+                </label>
+                <output class="contador-resultado" aria-live="polite">
+                    Selecciona una fecha para ver el conteo.
+                </output>
+            </div>
+        </form>
+    </section>
+
+    <div class="calendario-tabla-contenedor" tabindex="0" role="region"
+         aria-label="Calendario mensual; desplázate horizontalmente para ver todos los días">
+        <table class="calendario-tabla">
+            <thead>
                 <tr>
-                    {% for dia in semana %}
-                        <td class="{% if not dia.es_mes_actual %}fecha-otra{% endif %}{% if dia.festivos %} fecha-festiva{% endif %}{% if dia.es_hoy %} fecha-hoy{% endif %}">
-                            <span class="dia-numero">
-                                {{ dia.fecha.day }}
-                                {% if dia.es_hoy %}<span class="indicador-hoy">Hoy</span>{% endif %}
-                            </span>
-                            {% for nombre in dia.festivos %}
-                                <span class="nombre-festivo">{{ nombre }}</span>
-                            {% endfor %}
-                        </td>
-                    {% endfor %}
+                    <th scope="col">Lun</th><th scope="col">Mar</th><th scope="col">Mié</th>
+                    <th scope="col">Jue</th><th scope="col">Vie</th><th scope="col">Sáb</th>
+                    <th scope="col">Dom</th>
                 </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for semana in semanas %}
+                    <tr>
+                        {% for dia in semana %}
+                            <td class="{% if not dia.es_mes_actual %}fecha-otra{% endif %}{% if dia.festivos %} fecha-festiva{% endif %}{% if dia.es_hoy %} fecha-hoy{% endif %}">
+                                <span class="dia-numero">
+                                    {{ dia.fecha.day }}
+                                    {% if dia.es_hoy %}<span class="indicador-hoy">Hoy</span>{% endif %}
+                                </span>
+                                {% for nombre in dia.festivos %}
+                                    <span class="nombre-festivo">{{ nombre }}</span>
+                                {% endfor %}
+                                {% for evento in dia.eventos %}
+                                    <div class="nombre-evento">
+                                        <div class="nombre-evento__info">
+                                            <span>{{ evento.titulo }}</span>
+                                            <span class="evento-conteo" data-fecha="{{ evento.fecha }}">
+                                                {% if evento.es_hoy %}
+                                                    Hoy
+                                                {% elif evento.es_futuro %}
+                                                    Faltan {{ evento.dias }} día{% if evento.dias != 1 %}s{% endif %}
+                                                {% else %}
+                                                    Hace {{ evento.dias }} día{% if evento.dias != 1 %}s{% endif %}
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                        <form class="evento-form evento-eliminar" method="post"
+                                              action="{% url 'calendario' %}?a%C3%B1o={{ año }}&amp;mes={{ mes }}{% if modo_modal %}&amp;modal=1{% endif %}"
+                                              aria-label="Eliminar evento {{ evento.titulo }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="accion" value="eliminar_evento">
+                                            <input type="hidden" name="evento_id" value="{{ evento.id }}">
+                                            <button type="submit" aria-label="Eliminar {{ evento.titulo }}">×</button>
+                                        </form>
+                                    </div>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     <footer class="calendario-pie">
-        <span class="leyenda-festivo"><i class="fa-solid fa-circle"></i> Festivo nacional de Colombia</span>
+        <span class="leyenda-festivo"><i class="fa-solid fa-circle" aria-hidden="true"></i> Festivo nacional de Colombia</span>
         {% if not modo_modal %}
             <a class="volver-presupuestos" href="{% url 'lista_presupuestos' %}">
-                <i class="fa-solid fa-arrow-left"></i> Volver a presupuestos
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a presupuestos
             </a>
         {% endif %}
     </footer>

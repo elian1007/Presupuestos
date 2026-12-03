@@ -144,3 +144,14 @@ class AbonoLibre(models.Model):
     class Meta:
         ordering = ['-fecha', '-id']
 
+
+class EventoCalendario(models.Model):
+    titulo = models.CharField(max_length=120)
+    fecha = models.DateField()
+
+    class Meta:
+        ordering = ['fecha', 'titulo', 'id']
+
+    def __str__(self):
+        return self.titulo
+

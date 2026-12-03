@@ -1,7 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.db.models import F, Sum, Value
 from django.db.models.functions import Coalesce
-from Gestor_LogisticaApp.models import Presupuesto, Deuda,Pago
+from Gestor_LogisticaApp.models import Presupuesto, Deuda, Pago, EventoCalendario
 from collections import defaultdict
 from django.db.models import DecimalField
 from datetime import date, datetime, timedelta
@@ -237,6 +238,23 @@ def _festivos_colombia(año):
 def _contexto_calendario(año, mes, modo_modal=False):
     festivos = _festivos_colombia(año)
     hoy = date.today()
+    fechas_calendario = Calendar(firstweekday=0).monthdatescalendar(año, mes)
+    fecha_inicio = fechas_calendario[0][0]
+    fecha_fin = fechas_calendario[-1][-1]
+    eventos_por_fecha = defaultdict(list)
+    for evento in EventoCalendario.objects.filter(
+        fecha__range=(fecha_inicio, fecha_fin)
+    ):
+        dias_hasta_evento = (evento.fecha - hoy).days
+        eventos_por_fecha[evento.fecha].append({
+            'id': evento.id,
+            'titulo': evento.titulo,
+            'fecha': evento.fecha.isoformat(),
+            'dias': abs(dias_hasta_evento),
+            'es_futuro': dias_hasta_evento > 0,
+            'es_hoy': dias_hasta_evento == 0,
+        })
+
     semanas = [
         [
             {
@@ -244,10 +262,11 @@ def _contexto_calendario(año, mes, modo_modal=False):
                 'es_mes_actual': fecha.month == mes,
                 'es_hoy': fecha == hoy,
                 'festivos': festivos.get(fecha, []),
+                'eventos': eventos_por_fecha.get(fecha, []),
             }
             for fecha in semana
         ]
-        for semana in Calendar(firstweekday=0).monthdatescalendar(año, mes)
+        for semana in fechas_calendario
     ]
     nombres_meses = (
         'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -261,6 +280,10 @@ def _contexto_calendario(año, mes, modo_modal=False):
         'mes_nombre': nombres_meses[mes - 1],
         'año': año,
         'mes': mes,
+        'hoy': hoy,
+        'fecha_evento': hoy.isoformat(),
+        'titulo_evento': '',
+        'error_evento': None,
         'modo_modal': modo_modal,
         'mes_anterior': mes_anterior,
         'mes_siguiente': mes_siguiente,
@@ -283,6 +306,41 @@ def calendario(request):
     modo_modal = request.GET.get('modal') == '1'
     contexto = _contexto_calendario(año, mes, modo_modal=modo_modal)
     plantilla = 'calendario_contenido.html' if modo_modal else 'calendario.html'
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion')
+        error_evento = None
+        if accion == 'crear_evento':
+            titulo = request.POST.get('titulo_evento', '').strip()
+            fecha_texto = request.POST.get('fecha_evento', '').strip()
+            fecha_evento = parse_date(fecha_texto)
+            if not titulo or len(titulo) > 120 or fecha_evento is None:
+                error_evento = (
+                    'Ingresa un título de hasta 120 caracteres y una fecha válida.'
+                )
+            else:
+                EventoCalendario.objects.create(titulo=titulo, fecha=fecha_evento)
+                año, mes = fecha_evento.year, fecha_evento.month
+        elif accion == 'eliminar_evento':
+            evento_id = request.POST.get('evento_id')
+            if not evento_id or not evento_id.isdigit():
+                return HttpResponseBadRequest('El evento seleccionado no es válido.')
+            get_object_or_404(EventoCalendario, id=evento_id).delete()
+        else:
+            return HttpResponseBadRequest('La acción del calendario no es válida.')
+
+        contexto = _contexto_calendario(año, mes, modo_modal=modo_modal)
+        if error_evento:
+            contexto['error_evento'] = error_evento
+            contexto['fecha_evento'] = fecha_texto
+            contexto['titulo_evento'] = titulo
+            return render(request, plantilla, contexto, status=400)
+        if modo_modal:
+            return render(request, plantilla, contexto)
+        return redirect(
+            f"{reverse('calendario')}?a%C3%B1o={año}&mes={mes}"
+        )
+
     return render(request, plantilla, contexto)
 
 

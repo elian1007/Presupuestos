@@ -1,10 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Deuda, Pago, Presupuesto
+from .models import Deuda, EventoCalendario, Pago, Presupuesto
 from .views import _festivos_colombia
 
 
@@ -116,6 +116,73 @@ class CalendarioFestivosTests(TestCase):
         self.assertContains(response, 'id="contenido-calendario"')
         self.assertContains(response, 'class="calendario-tabla"')
         self.assertNotContains(response, '<iframe')
+
+
+class CalendarioEventosTests(TestCase):
+    def test_create_event_and_show_it_on_calendar(self):
+        response = self.client.post(
+            reverse('calendario'),
+            {
+                'accion': 'crear_evento',
+                'titulo_evento': 'Cita médica',
+                'fecha_evento': '2026-10-24',
+            },
+            follow=True,
+        )
+
+        self.assertEqual(EventoCalendario.objects.count(), 1)
+        self.assertContains(response, 'Cita médica')
+        self.assertContains(response, 'Contar días')
+
+    def test_calendar_event_shows_days_remaining_or_elapsed(self):
+        hoy = date.today()
+        fecha_futura = hoy + timedelta(days=2)
+        EventoCalendario.objects.create(titulo='Próximo evento', fecha=fecha_futura)
+        respuesta_futura = self.client.get(
+            reverse('calendario'),
+            {'año': fecha_futura.year, 'mes': fecha_futura.month},
+        )
+
+        self.assertContains(respuesta_futura, 'Faltan 2 días')
+
+        fecha_pasada = hoy - timedelta(days=3)
+        EventoCalendario.objects.create(titulo='Evento pasado', fecha=fecha_pasada)
+        respuesta_pasada = self.client.get(
+            reverse('calendario'),
+            {'año': fecha_pasada.year, 'mes': fecha_pasada.month},
+        )
+
+        self.assertContains(respuesta_pasada, 'Hace 3 días')
+
+    def test_event_form_rejects_missing_title_or_invalid_date(self):
+        response = self.client.post(
+            reverse('calendario'),
+            {
+                'accion': 'crear_evento',
+                'titulo_evento': '',
+                'fecha_evento': 'no-es-fecha',
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, 'Ingresa un título', status_code=400)
+        self.assertEqual(EventoCalendario.objects.count(), 0)
+
+    def test_modal_can_delete_event_and_returns_calendar_fragment(self):
+        evento = EventoCalendario.objects.create(
+            titulo='Recordatorio',
+            fecha=date(2026, 10, 24),
+        )
+
+        response = self.client.post(
+            reverse('calendario') + '?a%C3%B1o=2026&mes=10&modal=1',
+            {'accion': 'eliminar_evento', 'evento_id': evento.id},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="contenido-calendario"')
+        self.assertNotContains(response, 'Recordatorio')
+        self.assertFalse(EventoCalendario.objects.exists())
 
 
 class CreditosAbonosTests(TestCase):
