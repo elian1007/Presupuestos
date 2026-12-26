@@ -18,3 +18,4 @@ urlpatterns = [
 urlpatterns += [path('creditos-libres/', views.creditos_libres, name='creditos_libres')]
 urlpatterns += [path('creditos-libres/abono/<int:id>/editar/', views.editar_abono_libre, name='editar_abono_libre')]
 urlpatterns += [path('creditos/eliminar/<int:id>/', views.eliminar_credito, name='eliminar_credito')]
+urlpatterns += [path('presupuestos-meta/', views.presupuestos_meta, name='presupuestos_meta')]

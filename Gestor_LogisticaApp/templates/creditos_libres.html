@@ -49,6 +49,33 @@
             <button type="submit" class="cl-btn">Registrar abono</button>
         </form>
 
+        <form method="post" class="cl-form">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="ajustar_total">
+            <input type="hidden" name="credito_id" value="{{ c.id }}">
+            <input type="text" class="moneda" name="monto" placeholder="Monto a agregar al crédito" required>
+            <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required>
+            <input type="text" name="nota" placeholder="Nota del ajuste">
+            <button type="submit" class="cl-btn">Agregar al total</button>
+        </form>
+
+        {% if c.ajustes.all %}
+        <table>
+            <thead><tr><th>Fecha</th><th>Se agregó</th><th>Total anterior</th><th>Total nuevo</th><th>Nota</th></tr></thead>
+            <tbody>
+            {% for ajuste in c.ajustes.all %}
+                <tr>
+                    <td>{{ ajuste.fecha|date:"d/m/Y" }}</td>
+                    <td>+{{ ajuste.monto|miles }}</td>
+                    <td>{{ ajuste.total_anterior|miles }}</td>
+                    <td>{{ ajuste.total_nuevo|miles }}</td>
+                    <td>{{ ajuste.nota }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
         <table>
             <thead><tr><th>Fecha</th><th>Monto</th><th>Nota</th><th>Acciones</th></tr></thead>
             <tbody>

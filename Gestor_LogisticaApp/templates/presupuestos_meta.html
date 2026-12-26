@@ -1,0 +1,359 @@
+{% load static helpers l10n %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Metas de presupuesto</title>
+    <script src="{% static 'js/moneda.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static 'css/presupuestos_meta.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+<main class="meta-wrap">
+    <header class="meta-heading">
+        <div>
+            <p class="meta-eyebrow">Planeación financiera</p>
+            <h1>Metas y análisis</h1>
+            <p>Organiza tus fuentes, registra los pagos y sigue el avance de cada objetivo.</p>
+        </div>
+        <a class="meta-back" href="{% url 'lista_presupuestos' %}"><i class="fa-solid fa-arrow-left"></i> Presupuestos diarios</a>
+    </header>
+
+    {% if error %}<p class="meta-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</p>{% endif %}
+
+    <section class="meta-how" aria-labelledby="meta-how-title">
+        <div class="meta-how-title">
+            <span class="meta-how-icon"><i class="fa-solid fa-lightbulb"></i></span>
+            <div>
+                <h2 id="meta-how-title">¿Cómo llevar el control?</h2>
+                <p>Usa estos pasos para que los totales y el análisis reflejen tu situación real.</p>
+            </div>
+        </div>
+        <ol class="meta-how-steps">
+            <li><strong>Crea tu meta</strong><span>Ejemplo: Moto XR190L 2.0 y su precio total.</span></li>
+            <li><strong>Registra las fuentes</strong><span>Compara cuánto planeabas conseguir con cuánto ya conseguiste.</span></li>
+            <li><strong>Registra cada abono</strong><span>Anota aquí los pagos realizados con el dinero conseguido.</span></li>
+        </ol>
+        <p class="meta-example"><i class="fa-solid fa-circle-info"></i> Ejemplo: si conseguiste $4.500.000 y todavía no los has abonado, aparecerán como disponibles. Registra un abono de $4.500.000 cuando hagas ese pago.</p>
+    </section>
+
+    <section class="meta-stats" aria-label="Resumen general">
+        <article class="meta-stat"><span><i class="fa-solid fa-bullseye"></i> Valor total de metas</span><strong>${{ total_objetivos|miles }}</strong></article>
+        <article class="meta-stat"><span><i class="fa-solid fa-piggy-bank"></i> Fondos conseguidos</span><strong>${{ total_recaudado|miles }}</strong></article>
+        <article class="meta-stat"><span><i class="fa-solid fa-money-bill-transfer"></i> Total abonado</span><strong>${{ total_abonado|miles }}</strong></article>
+        <article class="meta-stat meta-stat-available"><span><i class="fa-solid fa-wallet"></i> Disponible para abonar</span><strong>${{ total_disponible|miles }}</strong></article>
+    </section>
+
+    <section class="meta-panel meta-create">
+        <div class="meta-section-heading">
+            <span class="meta-section-icon"><i class="fa-solid fa-circle-plus"></i></span>
+            <div><h2>Crear una meta</h2><p>Define el artículo, proyecto o compra que quieres financiar.</p></div>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="meta-form meta-form-new">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="crear_meta">
+            <label>Nombre del presupuesto
+                <input type="text" name="nombre" placeholder="Ej. Moto XR190L 2.0" maxlength="255" required>
+            </label>
+            <label>Valor total de la meta
+                <span class="meta-input-hint">¿Cuánto cuesta lo que quieres comprar?</span>
+                <input type="text" class="moneda" name="valor_objetivo" placeholder="15.000.000" required>
+            </label>
+            <label>Foto inspiradora <span class="meta-input-hint">Opcional · JPG, PNG o WEBP · Máximo 5 MB</span>
+                <input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            </label>
+            <button type="submit"><i class="fa-solid fa-plus"></i> Crear meta</button>
+        </form>
+    </section>
+
+    <section class="meta-list">
+        {% for meta in metas %}
+        <article class="meta-card">
+            <header class="meta-card-heading">
+                <div class="meta-title">
+                    <p class="meta-eyebrow">Presupuesto objetivo</p>
+                    <h2>{{ meta.nombre }}</h2>
+                </div>
+                <div class="meta-card-actions">
+                    {% if meta.saldo_objetivo == 0 %}
+                        <span class="meta-status meta-status-done"><i class="fa-solid fa-circle-check"></i> Meta pagada</span>
+                    {% elif meta.fondos_disponibles > 0 %}
+                        <span class="meta-status meta-status-ready"><i class="fa-solid fa-hand-holding-dollar"></i> Fondos disponibles</span>
+                    {% else %}
+                        <span class="meta-status"><i class="fa-solid fa-chart-line"></i> En progreso</span>
+                    {% endif %}
+                    <form method="post" onsubmit="return confirm('¿Eliminar esta meta, sus fuentes y su historial de abonos?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="eliminar_meta">
+                        <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                        <button class="meta-delete" type="submit" aria-label="Eliminar meta"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="meta-vision">
+                <div class="meta-vision-photo">
+                    {% if meta.foto %}
+                        <img src="{{ meta.foto.url }}" alt="Imagen inspiradora para la meta {{ meta.nombre }}">
+                    {% else %}
+                        <div class="meta-photo-placeholder">
+                            <i class="fa-solid fa-mountain-sun"></i>
+                            <strong>Visualiza lo que quieres lograr</strong>
+                            <span>Esta meta empieza con un motivo.</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="meta-vision-content">
+                    <p class="meta-eyebrow">Tu motivo</p>
+                    <h3>No es solo una meta. Es algo que te ilusiona.</h3>
+                    <p>Agrega una imagen que te recuerde por qué empezaste y acompaña tu avance con algo que te inspire.</p>
+                    <form method="post" enctype="multipart/form-data" class="meta-photo-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="actualizar_foto">
+                        <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                        <label class="meta-photo-label">Subir o cambiar imagen
+                            <input type="file" name="foto" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                        </label>
+                        <button type="submit"><i class="fa-solid fa-image"></i> Guardar foto</button>
+                    </form>
+                    <small class="meta-photo-help">JPG, PNG o WEBP. Tamaño máximo: 5 MB.</small>
+                    {% if meta.foto %}
+                    <form method="post" class="meta-photo-remove" onsubmit="return confirm('¿Quitar la foto de esta meta?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="eliminar_foto">
+                        <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                        <button type="submit"><i class="fa-solid fa-trash"></i> Quitar foto</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </section>
+
+            <div class="meta-analysis">
+                <div class="meta-kpi meta-kpi-goal"><span>Valor de la meta</span><strong>${{ meta.valor_objetivo|miles }}</strong></div>
+                <div class="meta-kpi"><span>Conseguido</span><strong>${{ meta.fondos_conseguidos|miles }}</strong></div>
+                <div class="meta-kpi"><span>Abonado</span><strong>${{ meta.valor_abonado|miles }}</strong></div>
+                <div class="meta-kpi"><span>Saldo por pagar</span><strong>${{ meta.saldo_objetivo|miles }}</strong></div>
+                <div class="meta-kpi"><span>Por conseguir para la meta</span><strong>${{ meta.faltante_por_recaudar|miles }}</strong></div>
+                <div class="meta-kpi meta-kpi-available"><span>Disponible para abonar</span><strong>${{ meta.fondos_disponibles|miles }}</strong></div>
+            </div>
+
+            <section class="meta-progresses" aria-label="Avances de la meta">
+                <div class="meta-progress-block">
+                    <div class="meta-progress-label"><span>Fondos conseguidos del valor de la meta</span><strong>{{ meta.porcentaje_recaudado|unlocalize }}%</strong></div>
+                    <div class="meta-progress" role="progressbar" aria-label="Fondos conseguidos de {{ meta.nombre }}" aria-valuenow="{{ meta.porcentaje_recaudado|unlocalize }}" aria-valuemin="0" aria-valuemax="100">
+                        <span class="meta-progress-raised" style="width: {{ meta.porcentaje_recaudado|unlocalize }}%"></span>
+                    </div>
+                </div>
+                <div class="meta-progress-block">
+                    <div class="meta-progress-label"><span>Valor abonado de la meta</span><strong>{{ meta.porcentaje_abonado|unlocalize }}%</strong></div>
+                    <div class="meta-progress" role="progressbar" aria-label="Abonos realizados a {{ meta.nombre }}" aria-valuenow="{{ meta.porcentaje_abonado|unlocalize }}" aria-valuemin="0" aria-valuemax="100">
+                        <span class="meta-progress-paid" style="width: {{ meta.porcentaje_abonado|unlocalize }}%"></span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="meta-insight">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <div>
+                    <strong>Análisis de esta meta</strong>
+                    {% if meta.analisis == 'completada' %}
+                        <p>Meta cubierta: los abonos registrados alcanzan el valor objetivo.</p>
+                    {% elif meta.analisis == 'disponible' %}
+                        <p>Tienes ${{ meta.fondos_disponibles|miles }} conseguidos y aún disponibles para abonar a esta meta.</p>
+                    {% elif meta.analisis == 'faltante' %}
+                        <p>Faltan ${{ meta.faltante_por_recaudar|miles }} por conseguir para completar el valor de esta meta.</p>
+                    {% else %}
+                        <p>Ya conseguiste el valor de la meta; registra los abonos a medida que realices los pagos.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% if meta.excedente_recaudado > 0 %}
+                <p class="meta-note"><i class="fa-solid fa-circle-info"></i> Has conseguido ${{ meta.excedente_recaudado|miles }} más que el valor objetivo.</p>
+            {% endif %}
+
+            <section class="meta-section meta-payment">
+                <div class="meta-section-heading">
+                    <span class="meta-section-icon meta-payment-icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                    <div>
+                        <h3>Registrar un abono a la meta</h3>
+                        <p>Ingresa el pago que realizaste. No registres aquí el dinero que solo has conseguido y aún no has pagado.</p>
+                    </div>
+                </div>
+                <div class="meta-available-hint">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span>Puedes abonar hasta <strong>${{ meta.fondos_disponibles|miles }}</strong> con los fondos conseguidos que aún no has abonado.</span>
+                </div>
+                {% if not meta.tiene_fuentes %}
+                    <p class="meta-source-choice-help"><i class="fa-solid fa-circle-info"></i> Primero agrega una fuente de dinero abajo; luego podrás seleccionarla al registrar el abono.</p>
+                {% endif %}
+                <form method="post" class="meta-form meta-payment-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="agregar_abono">
+                    <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                    <label>Monto del abono
+                        <input type="text" class="moneda" name="monto" placeholder="4.500.000" required>
+                    </label>
+                    <label>Fuente de dinero
+                        <select name="fuente_id" required>
+                            <option value="">Selecciona de dónde sale el dinero</option>
+                            {% for fuente in meta.fuentes.all %}
+                                <option value="{{ fuente.id }}" {% if fuente.fondos_disponibles <= 0 %}disabled{% endif %}>
+                                    {{ fuente.origen }} · Disponible ${{ fuente.fondos_disponibles|miles }}
+                                </option>
+                            {% empty %}
+                                <option value="" disabled>No hay fuentes registradas</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>Fecha del pago
+                        <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required>
+                    </label>
+                    <label>Nota (opcional)
+                        <input type="text" name="nota" placeholder="Ej. Cuota inicial" maxlength="255">
+                    </label>
+                    <button type="submit" {% if not meta.puede_abonar %}disabled{% endif %}><i class="fa-solid fa-check"></i> Registrar abono</button>
+                </form>
+            </section>
+
+            <section class="meta-history">
+                <div class="meta-section-heading">
+                    <span class="meta-section-icon meta-history-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                    <div>
+                        <h3>Historial de abonos <span class="meta-history-count">{{ meta.abonos.all|length }}</span></h3>
+                        <p>Los registros aparecen aquí; puedes eliminar un abono con el botón de cada fila.</p>
+                    </div>
+                </div>
+                <div class="meta-table-wrap">
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Fuente de dinero</th><th>Monto abonado</th><th>Nota</th><th>Acción</th></tr></thead>
+                        <tbody>
+                            {% if meta.abono_inicial > 0 %}
+                            <tr>
+                                <td data-label="Fecha">Abono anterior</td>
+                                <td data-label="Fuente">Sin fuente asignada</td>
+                                <td data-label="Monto">${{ meta.abono_inicial|miles }}</td>
+                                <td data-label="Nota">Registrado antes de activar el historial</td>
+                                <td data-label="Acción">—</td>
+                            </tr>
+                            {% endif %}
+                            {% for abono in meta.abonos.all %}
+                            <tr>
+                                <td data-label="Fecha">{{ abono.fecha|date:"d/m/Y" }}</td>
+                                <td data-label="Fuente">{{ abono.fuente.origen|default:"Sin fuente asignada" }}</td>
+                                <td data-label="Monto">${{ abono.monto|miles }}</td>
+                                <td data-label="Nota">{{ abono.nota|default:"—" }}</td>
+                                <td data-label="Acción">
+                                    <form method="post" onsubmit="return confirm('¿Eliminar este registro de abono?')">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="eliminar_abono">
+                                        <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                                        <input type="hidden" name="abono_id" value="{{ abono.id }}">
+                                        <button class="meta-delete-action" type="submit" aria-label="Eliminar abono" title="Eliminar este abono"><i class="fa-solid fa-trash"></i> Eliminar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                                {% if meta.abono_inicial <= 0 %}<tr><td class="meta-empty" colspan="5">Aún no registras pagos para esta meta.</td></tr>{% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="meta-section meta-sources">
+                <div class="meta-section-heading">
+                    <span class="meta-section-icon meta-source-icon"><i class="fa-solid fa-coins"></i></span>
+                    <div><h3>Fuentes de dinero</h3><p>Compara el plan de cada origen con lo que realmente conseguiste.</p></div>
+                </div>
+                <div class="meta-table-wrap">
+                    <table>
+                        <thead><tr><th>Origen</th><th>Presupuestado</th><th>Conseguido</th><th>Comparación</th><th>Destino</th><th></th></tr></thead>
+                        <tbody>
+                        {% for fuente in meta.fuentes.all %}
+                            <tr>
+                                <td data-label="Origen"><strong>{{ fuente.origen }}</strong></td>
+                                <td data-label="Presupuestado">${{ fuente.valor_presupuestado|miles }}</td>
+                                <td data-label="Conseguido">${{ fuente.valor_conseguido|miles }}</td>
+                                <td data-label="Comparación">
+                                    {% if fuente.diferencia > 0 %}
+                                        <span class="meta-delta meta-delta-up">+${{ fuente.diferencia_abs|miles }}</span>
+                                    {% elif fuente.diferencia < 0 %}
+                                        <span class="meta-delta meta-delta-down">-${{ fuente.diferencia_abs|miles }}</span>
+                                    {% else %}
+                                        <span class="meta-delta">En lo planeado</span>
+                                    {% endif %}
+                                    {% if fuente.valor_presupuestado > 0 %}
+                                    <div class="meta-source-progress"><span style="width: {{ fuente.porcentaje_conseguido|unlocalize }}%"></span></div>
+                                    {% else %}
+                                    <small class="meta-muted">Sin presupuesto inicial</small>
+                                    {% endif %}
+                                </td>
+                                <td data-label="Destino">{{ fuente.destino|default:"—" }}</td>
+                                <td data-label="Acción">
+                                    <form method="post" onsubmit="return confirm('¿Eliminar esta fuente?')">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="eliminar_fuente">
+                                        <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                                        <input type="hidden" name="fuente_id" value="{{ fuente.id }}">
+                                        <button class="meta-delete meta-delete-small" type="submit" aria-label="Eliminar {{ fuente.origen }}"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td class="meta-empty" colspan="6">Todavía no hay fuentes registradas. Añade de dónde esperas obtener el dinero.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                        {% if meta.fuentes.all %}
+                        <tfoot><tr><th>Totales</th><th>${{ meta.fuentes_presupuestadas|miles }}</th><th>${{ meta.fondos_conseguidos|miles }}</th><th colspan="3"></th></tr></tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+                {% if meta.diferencia_fuentes > 0 %}
+                    <p class="meta-comparison"><i class="fa-solid fa-arrow-trend-up"></i> En total conseguiste ${{ meta.diferencia_fuentes_abs|miles }} más de lo presupuestado entre tus fuentes.</p>
+                {% elif meta.diferencia_fuentes < 0 %}
+                    <p class="meta-comparison"><i class="fa-solid fa-arrow-trend-down"></i> Te faltan ${{ meta.diferencia_fuentes_abs|miles }} para alcanzar lo presupuestado entre tus fuentes.</p>
+                {% elif meta.fuentes.all %}
+                    <p class="meta-comparison"><i class="fa-solid fa-equals"></i> El total conseguido coincide con lo presupuestado entre tus fuentes.</p>
+                {% endif %}
+                <form method="post" class="meta-form meta-form-source">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="agregar_fuente">
+                    <input type="hidden" name="presupuesto_id" value="{{ meta.id }}">
+                    <label>Origen de los fondos
+                        <input type="text" name="origen" placeholder="Ej. Libranza móvil" maxlength="120" required>
+                    </label>
+                    <label>Valor presupuestado
+                        <input type="text" class="moneda" name="valor_presupuestado" placeholder="4.500.000" required>
+                    </label>
+                    <label>Valor conseguido
+                        <input type="text" class="moneda" name="valor_conseguido" placeholder="4.500.000" required>
+                    </label>
+                    <label>Destino del dinero
+                        <input type="text" name="destino" placeholder="Ej. Moto, GPS" maxlength="120">
+                    </label>
+                    <button type="submit"><i class="fa-solid fa-plus"></i> Agregar fuente</button>
+                </form>
+            </section>
+
+            <details class="meta-help">
+                <summary><i class="fa-solid fa-circle-question"></i> ¿Qué significa cada valor?</summary>
+                <dl>
+                    <div><dt>Presupuestado</dt><dd>Lo que planeas obtener de cada origen.</dd></div>
+                    <div><dt>Conseguido</dt><dd>El dinero que ya recibiste o tienes disponible de ese origen.</dd></div>
+                    <div><dt>Abonado</dt><dd>Pagos que ya hiciste para cubrir el valor de la meta.</dd></div>
+                    <div><dt>Disponible para abonar</dt><dd>Fondos conseguidos que aún no has abonado, limitado al saldo de la meta.</dd></div>
+                </dl>
+            </details>
+        </article>
+        {% empty %}
+        <div class="meta-empty-card">
+            <span class="meta-empty-icon"><i class="fa-solid fa-chart-line"></i></span>
+            <h2>Aún no tienes metas</h2>
+            <p>Crea una meta arriba para comenzar a registrar fuentes, abonos y analizar tu avance.</p>
+        </div>
+        {% endfor %}
+    </section>
+</main>
+</body>
+</html>

@@ -2,7 +2,12 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.db.models import F, Sum, Value
 from django.db.models.functions import Coalesce
-from Gestor_LogisticaApp.models import Presupuesto, Deuda, Pago, EventoCalendario
+from django.core.files.storage import default_storage
+from Gestor_LogisticaApp.models import (
+    Presupuesto, Deuda, Pago, EventoCalendario, MetaPresupuesto,
+    FuentePresupuesto, AbonoMeta,
+)
+from Gestor_LogisticaApp.forms import FotoMetaForm
 from collections import defaultdict
 from django.db.models import DecimalField
 from datetime import date, datetime, timedelta
@@ -610,7 +615,7 @@ def color_progreso(self):
     return "var(--danger)"
 
 from decimal import InvalidOperation
-from Gestor_LogisticaApp.models import CreditoLibre, AbonoLibre
+from Gestor_LogisticaApp.models import CreditoLibre, AbonoLibre, AjusteCreditoLibre
 
 
 def _decimal(valor):
@@ -651,10 +656,28 @@ def creditos_libres(request):
             AbonoLibre.objects.filter(id=request.POST.get('abono_id')).delete()
         elif accion == 'eliminar_credito':
             CreditoLibre.objects.filter(id=request.POST.get('credito_id')).delete()
+        elif accion == 'ajustar_total':
+            credito = get_object_or_404(CreditoLibre, id=request.POST.get('credito_id'))
+            monto = _decimal(request.POST.get('monto'))
+            if monto and request.POST.get('fecha'):
+                total_anterior = credito.total
+                with transaction.atomic():
+                    credito.total = credito.total + monto
+                    credito.save(update_fields=['total'])
+                    AjusteCreditoLibre.objects.create(
+                        credito=credito,
+                        monto=monto,
+                        total_anterior=total_anterior,
+                        total_nuevo=credito.total,
+                        fecha=request.POST['fecha'],
+                        nota=request.POST.get('nota', ''),
+                    )
+            else:
+                error = 'El monto a agregar y la fecha son obligatorios.'
         if not error:
             return redirect('creditos_libres')
 
-    creditos = CreditoLibre.objects.prefetch_related('abonos')
+    creditos = CreditoLibre.objects.prefetch_related('abonos', 'ajustes')
     return render(request, 'creditos_libres.html', {'creditos': creditos, 'error': error, 'hoy': date.today()})
 
 
@@ -677,3 +700,178 @@ def eliminar_credito(request, id):
     if request.method == 'POST':
         get_object_or_404(Deuda, id=id).delete()
     return redirect('creditos')
+
+
+def presupuestos_meta(request):
+    error = None
+    if request.method == 'POST':
+        accion = request.POST.get('accion')
+        if accion == 'crear_meta':
+            nombre = request.POST.get('nombre', '').strip()
+            objetivo = _monto_presupuesto(request.POST.get('valor_objetivo'))
+            if not nombre or objetivo is None or objetivo <= 0:
+                error = 'Ingresa un nombre y un valor de meta mayor a 0.'
+            else:
+                formulario_foto = FotoMetaForm(request.POST, request.FILES)
+                if not formulario_foto.is_valid():
+                    error = formulario_foto.errors['foto'][0]
+                else:
+                    meta = MetaPresupuesto(
+                    nombre=nombre,
+                    valor_objetivo=objetivo,
+                    foto=formulario_foto.cleaned_data.get('foto'),
+                    )
+                    meta.save()
+                    return redirect('presupuestos_meta')
+        elif accion == 'actualizar_foto':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            formulario_foto = FotoMetaForm(request.POST, request.FILES)
+            if not formulario_foto.is_valid():
+                error = formulario_foto.errors['foto'][0]
+            elif not formulario_foto.cleaned_data.get('foto'):
+                error = 'Selecciona una imagen antes de guardarla.'
+            else:
+                foto_anterior = meta.foto.name if meta.foto else None
+                meta.foto = formulario_foto.cleaned_data['foto']
+                meta.save(update_fields=['foto'])
+                if foto_anterior and foto_anterior != meta.foto.name:
+                    default_storage.delete(foto_anterior)
+                return redirect('presupuestos_meta')
+        elif accion == 'eliminar_foto':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            if meta.foto:
+                meta.foto.delete(save=False)
+                meta.save(update_fields=['foto'])
+            return redirect('presupuestos_meta')
+        elif accion == 'agregar_abono':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            fuente_id = request.POST.get('fuente_id')
+            fuente = None
+            if fuente_id:
+                fuente = get_object_or_404(
+                    FuentePresupuesto,
+                    pk=fuente_id,
+                    presupuesto=meta,
+                )
+            monto = _monto_presupuesto(request.POST.get('monto'))
+            fecha_abono = parse_date(request.POST.get('fecha', ''))
+            if fuente is None:
+                error = 'Selecciona la fuente de dinero de este abono.'
+            elif monto is None or monto <= 0 or fecha_abono is None:
+                error = 'Ingresa un abono mayor a 0 y una fecha válida.'
+            elif monto > meta.fondos_disponibles:
+                error = (
+                    'El abono supera los fondos disponibles para esta meta. '
+                    'Revisa lo conseguido y lo ya abonado.'
+                )
+            elif monto > fuente.fondos_disponibles:
+                error = (
+                    f'El abono supera los fondos disponibles de la fuente "{fuente.origen}". '
+                    'Elige otra fuente o revisa el valor conseguido.'
+                )
+            else:
+                AbonoMeta.objects.create(
+                    presupuesto=meta,
+                    fuente=fuente,
+                    monto=monto,
+                    fecha=fecha_abono,
+                    nota=request.POST.get('nota', '').strip(),
+                )
+                return redirect('presupuestos_meta')
+        elif accion == 'eliminar_abono':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            get_object_or_404(
+                AbonoMeta,
+                pk=request.POST.get('abono_id'),
+                presupuesto=meta,
+            ).delete()
+            return redirect('presupuestos_meta')
+        elif accion == 'agregar_fuente':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            origen = request.POST.get('origen', '').strip()
+            presupuestado = _monto_presupuesto(request.POST.get('valor_presupuestado'))
+            conseguido = _monto_presupuesto(request.POST.get('valor_conseguido'))
+            if not origen or presupuestado is None or conseguido is None:
+                error = 'Ingresa el origen y valores presupuestados y conseguidos válidos.'
+            else:
+                FuentePresupuesto.objects.create(
+                    presupuesto=meta,
+                    origen=origen,
+                    valor_presupuestado=presupuestado,
+                    valor_conseguido=conseguido,
+                    destino=request.POST.get('destino', '').strip(),
+                )
+                return redirect('presupuestos_meta')
+        elif accion == 'eliminar_fuente':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            get_object_or_404(
+                FuentePresupuesto,
+                pk=request.POST.get('fuente_id'),
+                presupuesto=meta,
+            ).delete()
+            return redirect('presupuestos_meta')
+        elif accion == 'eliminar_meta':
+            meta = get_object_or_404(MetaPresupuesto, pk=request.POST.get('presupuesto_id'))
+            if meta.foto:
+                meta.foto.delete(save=False)
+            meta.delete()
+            return redirect('presupuestos_meta')
+
+    metas = list(
+        MetaPresupuesto.objects.prefetch_related(
+            'fuentes__abonos',
+            'abonos__fuente',
+        )
+    )
+    for meta in metas:
+        meta.faltante_por_recaudar = max(
+            meta.valor_objetivo - meta.fondos_conseguidos,
+            Decimal('0'),
+        )
+        meta.diferencia_fuentes = meta.fondos_conseguidos - meta.fuentes_presupuestadas
+        meta.diferencia_fuentes_abs = abs(meta.diferencia_fuentes)
+        meta.excedente_recaudado = max(
+            meta.fondos_conseguidos - meta.valor_objetivo,
+            Decimal('0'),
+        )
+        if meta.saldo_objetivo == 0:
+            meta.analisis = 'completada'
+        elif meta.fondos_disponibles > 0:
+            meta.analisis = 'disponible'
+        elif meta.faltante_por_recaudar > 0:
+            meta.analisis = 'faltante'
+        else:
+            meta.analisis = 'conseguido'
+        for fuente in meta.fuentes.all():
+            fuente.diferencia = fuente.valor_conseguido - fuente.valor_presupuestado
+            fuente.diferencia_abs = abs(fuente.diferencia)
+            fuente.porcentaje_conseguido = (
+                min(round(fuente.valor_conseguido / fuente.valor_presupuestado * 100, 2), 100)
+                if fuente.valor_presupuestado > 0 else 0
+            )
+        meta.tiene_fuentes = bool(meta.fuentes.all())
+        meta.puede_abonar = meta.tiene_fuentes and meta.fondos_disponibles > 0
+    contexto = {
+        'metas': metas,
+        'error': error,
+        'hoy': date.today(),
+        'total_metas': len(metas),
+        'total_objetivos': sum((meta.valor_objetivo for meta in metas), Decimal('0')),
+        'total_recaudado': sum((meta.fondos_conseguidos for meta in metas), Decimal('0')),
+        'total_abonado': sum((meta.valor_abonado for meta in metas), Decimal('0')),
+        'total_disponible': sum((meta.fondos_disponibles for meta in metas), Decimal('0')),
+    }
+    return render(request, 'presupuestos_meta.html', contexto)
+
+
+def _monto_presupuesto(valor):
+    if not valor:
+        return None
+    texto = str(valor).strip().replace(' ', '').replace('$', '')
+    if ',' in texto:
+        texto = texto.replace('.', '').replace(',', '.')
+    try:
+        monto = Decimal(texto)
+    except (InvalidOperation, TypeError):
+        return None
+    return monto if monto.is_finite() and monto >= 0 else None

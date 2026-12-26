@@ -1,11 +1,34 @@
+import struct
+import zlib
+from tempfile import TemporaryDirectory
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Deuda, EventoCalendario, Pago, Presupuesto
+from .models import (
+    Deuda, EventoCalendario, FuentePresupuesto, MetaPresupuesto, Pago,
+    Presupuesto, CreditoLibre, AjusteCreditoLibre,
+)
 from .views import _festivos_colombia
+
+
+def imagen_prueba(nombre='meta.png'):
+    def chunk(tipo, datos):
+        bloque = tipo + datos
+        return struct.pack('>I', len(datos)) + bloque + struct.pack('>I', zlib.crc32(bloque) & 0xffffffff)
+
+    cabecera = struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0)
+    pixels = zlib.compress(b'\x00\x46\x5a\xb4')
+    contenido = (
+        b'\x89PNG\r\n\x1a\n'
+        + chunk(b'IHDR', cabecera)
+        + chunk(b'IDAT', pixels)
+        + chunk(b'IEND', b'')
+    )
+    return SimpleUploadedFile(nombre, contenido, content_type='image/png')
 
 
 class RegistrarPresupuestoTests(TestCase):
@@ -205,4 +228,326 @@ class CreditosAbonosTests(TestCase):
         self.assertRedirects(response, reverse('creditos'))
         pago = Pago.objects.get(deuda=deuda)
         self.assertEqual(pago.monto, Decimal('150.00'))
+
+    def test_adding_to_free_credit_preserves_adjustment_history(self):
+        credito = CreditoLibre.objects.create(
+            descripcion='Prestamo Moto',
+            total=Decimal('3000000'),
+            fecha=date(2026, 12, 26),
+        )
+
+        response = self.client.post(
+            reverse('creditos_libres'),
+            {
+                'accion': 'ajustar_total',
+                'credito_id': credito.id,
+                'monto': '2000000',
+                'fecha': '2026-12-26',
+                'nota': 'Se agregó nuevo saldo',
+            },
+        )
+
+        self.assertRedirects(response, reverse('creditos_libres'))
+        credito.refresh_from_db()
+        self.assertEqual(credito.total, Decimal('5000000'))
+        ajuste = AjusteCreditoLibre.objects.get(credito=credito)
+        self.assertEqual(ajuste.monto, Decimal('2000000'))
+        self.assertEqual(ajuste.total_anterior, Decimal('3000000'))
+        self.assertEqual(ajuste.total_nuevo, Decimal('5000000'))
+
+
+class MetasPresupuestoTests(TestCase):
+    def test_create_replace_and_remove_inspirational_photo(self):
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse('presupuestos_meta'),
+                    {
+                        'accion': 'crear_meta',
+                        'nombre': 'Viaje soñado',
+                        'valor_objetivo': '5000000',
+                        'foto': imagen_prueba('playa.png'),
+                    },
+                )
+                self.assertRedirects(response, reverse('presupuestos_meta'))
+                meta = MetaPresupuesto.objects.get()
+                foto_anterior = meta.foto.name
+                self.assertTrue(meta.foto.storage.exists(foto_anterior))
+
+                self.client.post(
+                    reverse('presupuestos_meta'),
+                    {
+                        'accion': 'actualizar_foto',
+                        'presupuesto_id': meta.id,
+                        'foto': imagen_prueba('montana.png'),
+                    },
+                )
+                meta.refresh_from_db()
+                foto_actual = meta.foto.name
+                self.assertNotEqual(foto_actual, foto_anterior)
+                self.assertFalse(meta.foto.storage.exists(foto_anterior))
+                self.assertTrue(meta.foto.storage.exists(foto_actual))
+
+                self.client.post(
+                    reverse('presupuestos_meta'),
+                    {
+                        'accion': 'eliminar_foto',
+                        'presupuesto_id': meta.id,
+                    },
+                )
+                meta.refresh_from_db()
+                self.assertFalse(meta.foto)
+                self.assertFalse(meta.foto.storage.exists(foto_actual))
+
+    def test_photo_upload_rejects_non_image_files(self):
+        response = self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'crear_meta',
+                'nombre': 'Meta con archivo inválido',
+                'valor_objetivo': '5000000',
+                'foto': SimpleUploadedFile(
+                    'no-es-imagen.jpg',
+                    b'esto no es una imagen',
+                    content_type='image/jpeg',
+                ),
+            },
+        )
+
+        self.assertEqual(MetaPresupuesto.objects.count(), 0)
+        self.assertContains(response, 'no es una imagen válida')
+
+    def test_create_meta_and_source_and_show_calculated_analysis(self):
+        self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'crear_meta',
+                'nombre': 'Moto XR190L 2.0',
+                'valor_objetivo': '15000000',
+            },
+        )
+        meta = MetaPresupuesto.objects.get()
+        self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'agregar_fuente',
+                'presupuesto_id': meta.id,
+                'origen': 'Libranza móvil',
+                'valor_presupuestado': '4500000',
+                'valor_conseguido': '4000000',
+                'destino': 'Moto',
+            },
+        )
+
+        respuesta = self.client.get(reverse('presupuestos_meta'))
+
+        meta.refresh_from_db()
+        self.assertEqual(meta.fuentes_presupuestadas, Decimal('4500000'))
+        self.assertEqual(meta.fondos_conseguidos, Decimal('4000000'))
+        self.assertEqual(meta.saldo_objetivo, Decimal('15000000'))
+        self.assertContains(respuesta, 'Moto XR190L 2.0')
+        self.assertContains(respuesta, 'Libranza móvil')
+        self.assertContains(respuesta, '11.000.000')
+
+    def test_register_abono_reduces_available_funds_and_updates_analysis(self):
+        meta = MetaPresupuesto.objects.create(
+            nombre='Moto XR190L 2.0',
+            valor_objetivo=Decimal('15000000'),
+        )
+        fuente = FuentePresupuesto.objects.create(
+            presupuesto=meta,
+            origen='Libranza móvil',
+            valor_presupuestado=Decimal('4500000'),
+            valor_conseguido=Decimal('4500000'),
+        )
+
+        respuesta = self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'agregar_abono',
+                'presupuesto_id': meta.id,
+                'fuente_id': fuente.id,
+                'monto': '4500000',
+                'fecha': '2026-12-16',
+                'nota': 'Pago inicial',
+            },
+        )
+
+        self.assertRedirects(respuesta, reverse('presupuestos_meta'))
+        abono = meta.abonos.get()
+        self.assertEqual(abono.fuente, fuente)
+        meta.refresh_from_db()
+        self.assertEqual(meta.valor_abonado, Decimal('4500000'))
+        self.assertEqual(meta.fondos_disponibles, Decimal('0'))
+        self.assertEqual(meta.saldo_objetivo, Decimal('10500000'))
+        respuesta = self.client.get(reverse('presupuestos_meta'))
+        self.assertContains(respuesta, 'Pago inicial')
+        self.assertContains(respuesta, '10.500.000')
+
+    def test_abono_cannot_exceed_available_funds(self):
+        meta = MetaPresupuesto.objects.create(
+            nombre='Meta de prueba',
+            valor_objetivo=Decimal('10000'),
+        )
+        fuente = FuentePresupuesto.objects.create(
+            presupuesto=meta,
+            origen='Ahorros',
+            valor_presupuestado=Decimal('4500'),
+            valor_conseguido=Decimal('4500'),
+        )
+
+        respuesta = self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'agregar_abono',
+                'presupuesto_id': meta.id,
+                'fuente_id': fuente.id,
+                'monto': '4501',
+                'fecha': '2026-12-16',
+            },
+        )
+
+        self.assertEqual(meta.abonos.count(), 0)
+        self.assertContains(respuesta, 'supera los fondos disponibles')
+
+    def test_abono_cannot_exceed_selected_source_even_if_another_source_has_funds(self):
+        meta = MetaPresupuesto.objects.create(
+            nombre='Meta de prueba',
+            valor_objetivo=Decimal('15000'),
+        )
+        fuente_elegida = FuentePresupuesto.objects.create(
+            presupuesto=meta,
+            origen='Ahorros',
+            valor_presupuestado=Decimal('4500'),
+            valor_conseguido=Decimal('4500'),
+        )
+        FuentePresupuesto.objects.create(
+            presupuesto=meta,
+            origen='Rifa',
+            valor_presupuestado=Decimal('4500'),
+            valor_conseguido=Decimal('4500'),
+        )
+
+        respuesta = self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'agregar_abono',
+                'presupuesto_id': meta.id,
+                'fuente_id': fuente_elegida.id,
+                'monto': '5000',
+                'fecha': '2026-12-16',
+            },
+        )
+
+        self.assertEqual(meta.abonos.count(), 0)
+        self.assertContains(respuesta, 'fondos disponibles de la fuente')
+        self.assertContains(respuesta, 'Ahorros')
+
+    def test_deleting_abono_restores_available_funds(self):
+        meta = MetaPresupuesto.objects.create(
+            nombre='Meta de prueba',
+            valor_objetivo=Decimal('10000'),
+        )
+        fuente = FuentePresupuesto.objects.create(
+            presupuesto=meta,
+            origen='Ahorros',
+            valor_presupuestado=Decimal('4500'),
+            valor_conseguido=Decimal('4500'),
+        )
+        abono = meta.abonos.create(
+            monto=Decimal('3000'),
+            fecha=date(2026, 12, 16),
+            fuente=fuente,
+        )
+
+        respuesta_historial = self.client.get(reverse('presupuestos_meta'))
+        self.assertContains(respuesta_historial, 'Ahorros')
+        self.assertContains(respuesta_historial, 'Eliminar')
+
+        self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'eliminar_abono',
+                'presupuesto_id': meta.id,
+                'abono_id': abono.id,
+            },
+        )
+
+        self.assertFalse(meta.abonos.exists())
+        self.assertEqual(meta.fondos_disponibles, Decimal('4500'))
+
+    def test_deleting_source_keeps_abono_history(self):
+        meta = MetaPresupuesto.objects.create(
+            nombre='Meta de prueba',
+            valor_objetivo=Decimal('10000'),
+        )
+        fuente = FuentePresupuesto.objects.create(
+            presupuesto=meta,
+            origen='Ahorros',
+            valor_presupuestado=Decimal('5000'),
+            valor_conseguido=Decimal('5000'),
+        )
+        abono = meta.abonos.create(
+            monto=Decimal('1000'),
+            fecha=date(2026, 12, 16),
+            fuente=fuente,
+        )
+
+        fuente.delete()
+        abono.refresh_from_db()
+
+        self.assertIsNone(abono.fuente)
+        self.assertEqual(meta.valor_abonado, Decimal('1000'))
+
+    def test_invalid_meta_and_source_values_are_reported(self):
+        respuesta_meta = self.client.post(
+            reverse('presupuestos_meta'),
+            {'accion': 'crear_meta', 'nombre': 'Meta inválida', 'valor_objetivo': '-1'},
+        )
+        self.assertEqual(MetaPresupuesto.objects.count(), 0)
+        self.assertContains(respuesta_meta, 'Ingresa un nombre', status_code=200)
+
+        meta = MetaPresupuesto.objects.create(
+            nombre='Meta válida',
+            valor_objetivo=Decimal('1000'),
+        )
+        respuesta_fuente = self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'agregar_fuente',
+                'presupuesto_id': meta.id,
+                'origen': 'Ahorros',
+                'valor_presupuestado': 'abc',
+                'valor_conseguido': '500',
+            },
+        )
+        self.assertEqual(FuentePresupuesto.objects.count(), 0)
+        self.assertContains(respuesta_fuente, 'valores presupuestados', status_code=200)
+
+    def test_delete_actions_only_remove_sources_from_the_selected_meta(self):
+        meta = MetaPresupuesto.objects.create(
+            nombre='Meta',
+            valor_objetivo=Decimal('1000'),
+        )
+        otra_meta = MetaPresupuesto.objects.create(
+            nombre='Otra meta',
+            valor_objetivo=Decimal('2000'),
+        )
+        fuente = FuentePresupuesto.objects.create(
+            presupuesto=otra_meta,
+            origen='Ahorros',
+            valor_presupuestado=Decimal('500'),
+            valor_conseguido=Decimal('250'),
+        )
+
+        self.client.post(
+            reverse('presupuestos_meta'),
+            {
+                'accion': 'eliminar_fuente',
+                'presupuesto_id': meta.id,
+                'fuente_id': fuente.id,
+            },
+        )
+
+        self.assertTrue(FuentePresupuesto.objects.filter(pk=fuente.pk).exists())
 
