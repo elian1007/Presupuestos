@@ -1,0 +1,505 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    padding: 32px 20px;
+}
+
+.vacaciones-page {
+    width: min(920px, 100%);
+    margin: 0 auto;
+}
+
+.vacaciones-heading,
+.vacaciones-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.vacaciones-heading {
+    margin-bottom: 24px;
+}
+
+.vacaciones-heading h1,
+.vacaciones-section-heading h2,
+.vacaciones-legal h2 {
+    margin: 0;
+}
+
+.vacaciones-heading h1 {
+    font-size: clamp(27px, 4vw, 36px);
+}
+
+.vacaciones-heading > div > p:last-child,
+.vacaciones-section-heading p {
+    margin: 6px 0 0;
+    color: var(--app-muted);
+}
+
+.vacaciones-eyebrow {
+    margin: 0 0 6px;
+    color: var(--app-accent-dark);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.vacaciones-panel,
+.vacaciones-anual-panel,
+.vacaciones-legal {
+    padding: 24px;
+    border: 1px solid var(--app-border);
+    border-radius: 16px;
+    background: var(--app-surface);
+    box-shadow: var(--app-shadow);
+}
+
+.vacaciones-section-heading {
+    justify-content: flex-start;
+    margin-bottom: 22px;
+}
+
+.vacaciones-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 13px;
+    background: #edf3ed;
+    color: var(--app-accent-dark);
+}
+
+.vacaciones-form {
+    display: grid;
+    gap: 20px;
+}
+
+.vacaciones-rango-fechas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+}
+
+.vacaciones-rango-fechas legend {
+    padding: 0 8px;
+    font-weight: 800;
+}
+
+.vacaciones-rango-fechas > p {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--app-muted);
+    font-size: 13px;
+}
+
+.vacaciones-form label {
+    display: grid;
+    gap: 8px;
+    color: var(--app-ink);
+    font-weight: 700;
+}
+
+.vacaciones-form label > span {
+    color: var(--app-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.vacaciones-form input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--app-border);
+    background: #fff;
+}
+
+.vacaciones-input-money {
+    position: relative;
+}
+
+.vacaciones-input-money > span {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    color: var(--app-muted);
+    transform: translateY(-50%);
+}
+
+.vacaciones-input-money input {
+    padding-left: 32px;
+}
+
+.vacaciones-conceptos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+}
+
+.vacaciones-conceptos legend {
+    padding: 0 8px;
+    font-weight: 800;
+}
+
+.vacaciones-dias-calculados {
+    display: grid;
+    align-content: center;
+    gap: 7px;
+    color: var(--app-ink);
+    font-weight: 700;
+}
+
+.vacaciones-dias-calculados small {
+    color: var(--app-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.vacaciones-dias-calculados strong {
+    color: var(--app-accent-dark);
+    font-size: 18px;
+}
+
+.vacaciones-form button,
+.vacaciones-back {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 18px;
+}
+
+.vacaciones-form button {
+    justify-self: start;
+    cursor: pointer;
+}
+
+.vacaciones-back {
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-accent-dark);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.vacaciones-error {
+    padding: 12px 14px;
+    border: 1px solid #f1c2bb;
+    border-radius: 10px;
+    background: #fff3f1;
+    color: #8c2f24;
+}
+
+.vacaciones-resultado {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.vacaciones-rango-resumen {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: #edf3ed;
+    color: var(--app-accent-dark);
+    font-weight: 700;
+}
+
+.vacaciones-anual-panel {
+    margin-top: 20px;
+    padding: 24px;
+}
+
+.vacaciones-anual-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.vacaciones-anual-heading h2,
+.vacaciones-mes h3 {
+    margin: 0;
+}
+
+.vacaciones-anual-heading > div > p:last-child {
+    margin: 5px 0 0;
+    color: var(--app-muted);
+}
+
+.vacaciones-calendarios {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.vacaciones-mes {
+    padding: 16px;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+}
+
+.vacaciones-mes h3 {
+    margin-bottom: 12px;
+    text-transform: capitalize;
+}
+
+.vacaciones-dias-semana,
+.vacaciones-mes-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.vacaciones-dias-semana {
+    margin-bottom: 4px;
+    color: var(--app-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.vacaciones-mes-grid {
+    margin-bottom: 4px;
+}
+
+.vacaciones-dia {
+    display: flex;
+    min-width: 0;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 2px 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--app-ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.vacaciones-dia:hover:not(:disabled) {
+    border-color: var(--app-accent);
+}
+
+.vacaciones-dia-fuera {
+    color: #b6beb8;
+    cursor: default;
+}
+
+.vacaciones-dia-no-habil:not(.vacaciones-dia-tomado) {
+    background: #f1f3f1;
+    color: #87918a;
+}
+
+.vacaciones-dia-tomado {
+    background: #e4efe5;
+    color: var(--app-accent-dark);
+    font-weight: 800;
+}
+
+.vacaciones-dia-festivo:not(.vacaciones-dia-tomado) {
+    background: #fff0ee;
+    color: #9c3d31;
+}
+
+.vacaciones-dia-inicio,
+.vacaciones-dia-fin {
+    border-color: var(--app-accent-dark);
+    background: var(--app-accent-dark);
+    color: #fff;
+}
+
+.vacaciones-dia small {
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.vacaciones-dia-inicio::after {
+    content: "Desde";
+}
+
+.vacaciones-dia-fin::after {
+    content: "Hasta";
+}
+
+.vacaciones-dia-unico::after {
+    content: "Desde / Hasta";
+}
+
+.vacaciones-dia-inicio::after,
+.vacaciones-dia-fin::after {
+    font-size: 8px;
+    line-height: 1;
+}
+
+.vacaciones-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-top: 14px;
+    color: var(--app-ink-soft);
+    font-size: 12px;
+}
+
+.vacaciones-leyenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vacaciones-leyenda i {
+    width: 13px;
+    height: 13px;
+    border: 1px solid var(--app-border);
+    border-radius: 4px;
+}
+
+.leyenda-tomado { background: #e4efe5; }
+.leyenda-no-habil { background: #f1f3f1; }
+.leyenda-inicio-fin { background: var(--app-accent-dark); }
+.leyenda-festivo { background: #fff0ee; }
+
+.vacaciones-lista-festivos {
+    margin-top: 18px;
+    border-top: 1px solid var(--app-border);
+}
+
+.vacaciones-lista-festivos summary {
+    padding: 14px 0 4px;
+    color: var(--app-accent-dark);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vacaciones-lista-festivos ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 7px 22px;
+    margin: 10px 0 0;
+    padding-left: 20px;
+    color: var(--app-ink-soft);
+    font-size: 13px;
+}
+
+.vacaciones-total {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    padding: 20px;
+    border-radius: 13px;
+    background: #edf3ed;
+}
+
+.vacaciones-total span,
+.vacaciones-desglose dt {
+    color: var(--app-muted);
+    font-size: 14px;
+}
+
+.vacaciones-total strong {
+    color: var(--app-accent-dark);
+    font-size: clamp(25px, 5vw, 34px);
+}
+
+.vacaciones-total small {
+    color: var(--app-ink-soft);
+}
+
+.vacaciones-desglose {
+    display: grid;
+    align-content: center;
+    gap: 0;
+    margin: 0;
+}
+
+.vacaciones-desglose > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.vacaciones-desglose dt,
+.vacaciones-desglose dd {
+    margin: 0;
+}
+
+.vacaciones-desglose dd {
+    font-weight: 800;
+    text-align: right;
+}
+
+.vacaciones-desglose .vacaciones-pago dt,
+.vacaciones-desglose .vacaciones-pago dd {
+    color: var(--app-accent-dark);
+    font-weight: 800;
+}
+
+.vacaciones-legal {
+    margin-top: 20px;
+}
+
+.vacaciones-legal h2 {
+    margin-bottom: 10px;
+    font-size: 17px;
+}
+
+.vacaciones-legal h2 i {
+    margin-right: 6px;
+    color: var(--app-accent-dark);
+}
+
+.vacaciones-legal p {
+    margin: 8px 0 0;
+    color: var(--app-ink-soft);
+    line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+    body {
+        padding: 22px 14px;
+    }
+
+    .vacaciones-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .vacaciones-panel,
+    .vacaciones-anual-panel,
+    .vacaciones-legal {
+        padding: 18px;
+    }
+
+    .vacaciones-conceptos,
+    .vacaciones-rango-fechas,
+    .vacaciones-resultado {
+        grid-template-columns: 1fr;
+    }
+
+    .vacaciones-rango-fechas > p,
+    .vacaciones-rango-resumen {
+        grid-column: auto;
+    }
+}

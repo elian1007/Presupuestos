@@ -19,3 +19,4 @@ urlpatterns += [path('creditos-libres/', views.creditos_libres, name='creditos_l
 urlpatterns += [path('creditos-libres/abono/<int:id>/editar/', views.editar_abono_libre, name='editar_abono_libre')]
 urlpatterns += [path('creditos/eliminar/<int:id>/', views.eliminar_credito, name='eliminar_credito')]
 urlpatterns += [path('presupuestos-meta/', views.presupuestos_meta, name='presupuestos_meta')]
+urlpatterns += [path('calculadora-vacaciones/', views.calculadora_vacaciones, name='calculadora_vacaciones')]

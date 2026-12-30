@@ -1,18 +1,63 @@
-.cl-wrap { max-width: 960px; margin: 20px auto; padding: 0 12px; }
+.cl-wrap { max-width: 1080px; margin: 32px auto; padding: 0 16px; }
 .cl-narrow { max-width: 460px; }
-.cl-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 16px 20px; margin-bottom: 18px; }
-.cl-card h3 { margin: 0 0 8px; color: #2f4050; }
+.cl-card { background: #fff; border: 1px solid #dce5dc; border-radius: 18px; box-shadow: 0 14px 36px rgba(35,50,39,.09); padding: 22px 24px; margin-bottom: 20px; }
+.cl-card h3 { margin: 0 0 14px; color: #29332c; }
+.cl-card h4 { margin: 0 0 10px; color: #435248; font-size: 15px; }
 .cl-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .cl-col { flex-direction: column; align-items: stretch; }
-.cl-form input { padding: 8px; border: 1px solid #ccd; border-radius: 4px; }
-.cl-btn { background: #2f4050; color: #fff; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; }
-.cl-btn:hover { opacity: .9; }
+.cl-form input { min-height: 42px; padding: 9px 11px; border: 1px solid #dce5dc; border-radius: 10px; background: #fbfcfa; }
+.cl-btn { background: linear-gradient(135deg, #6d8b72, #45634b); color: #fff; border: 0; padding: 9px 15px; border-radius: 10px; cursor: pointer; text-decoration: none; font-size: 14px; }
+.cl-btn:hover { box-shadow: 0 7px 16px rgba(69,99,75,.2); }
+.cl-btn-secondary { background: #34443a; }
 .cl-btn-gray { background: #888; }
 .cl-btn-red { background: #c0392b; }
 .cl-btn-sm { padding: 4px 10px; font-size: 13px; }
 .cl-error { color: #c0392b; font-weight: bold; }
 .cl-resumen { display: flex; gap: 20px; flex-wrap: wrap; margin: 6px 0 10px; }
+.cl-resumen > div { display: grid; gap: 3px; }
+.cl-resumen span, .cl-stat span { color: #66746a; font-size: 13px; }
+.cl-resumen strong { color: #29332c; font-size: 16px; }
 .cl-saldo { font-weight: bold; color: #c0392b; }
 .cl-pagado { color: #27ae60; font-weight: bold; }
 .cl-actions { display: flex; gap: 6px; }
 .cl-inline { display: inline; }
+
+.cl-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.cl-heading h2 { margin: 0; font-size: clamp(24px, 4vw, 32px); }
+.cl-back { flex: 0 0 auto; }
+.cl-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.cl-stat { display: grid; gap: 7px; padding: 17px 19px; background: #fff; border: 1px solid #dce5dc; border-radius: 15px; box-shadow: 0 8px 22px rgba(35,50,39,.06); }
+.cl-stat strong { color: #29332c; font-size: clamp(18px, 2vw, 24px); overflow-wrap: anywhere; }
+.cl-stat-balance strong { color: #45634b; }
+.cl-credit-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cl-credit-heading h3 { overflow-wrap: anywhere; }
+.cl-status { flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.cl-status-paid { color: #315b3b; background: #e4f0e5; }
+.cl-status-progress { color: #725b21; background: #f7f0d7; }
+.cl-status-pending { color: #59645b; background: #edf1ed; }
+.cl-progress { height: 8px; overflow: hidden; background: #e8eee8; border-radius: 99px; }
+.cl-progress span { display: block; height: 100%; background: linear-gradient(90deg, #8da78f, #45634b); border-radius: inherit; }
+.cl-progress-label { margin: 5px 0 18px; color: #66746a; font-size: 12px; text-align: right; }
+.cl-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0 22px; }
+.cl-action-panel { min-width: 0; padding: 15px; background: #f7f9f6; border: 1px solid #e4ebe3; border-radius: 13px; }
+.cl-action-panel .cl-form { align-items: stretch; }
+.cl-action-panel .cl-form input { flex: 1 1 145px; min-width: 0; }
+.cl-action-panel .cl-form button { align-self: flex-start; }
+.cl-history-title { margin: 20px 0 8px !important; }
+.cl-card table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.cl-card th, .cl-card td { padding: 11px 12px; border-bottom: 1px solid #e5ebe5; text-align: left; }
+.cl-card thead th { background: #edf2ec; color: #435248; font-size: 12px; }
+.cl-card tbody tr:hover { background: #f4f7f3; }
+
+@media (max-width: 640px) {
+    .cl-wrap { margin: 20px auto; padding: 0; }
+    .cl-heading { align-items: flex-start; flex-direction: column; }
+    .cl-card { padding: 17px; }
+    .cl-form input { flex: 1 1 100%; min-width: 0; }
+    .cl-form > button { width: 100%; }
+    .cl-card table { display: block; overflow-x: auto; white-space: nowrap; }
+    .cl-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .cl-stat { padding: 13px; }
+    .cl-action-grid { grid-template-columns: 1fr; }
+    .cl-credit-heading { align-items: flex-start; flex-direction: column; }
+}

@@ -1,3 +1,4 @@
+{% load static %}
 <div class="contenedor">
 <h2>Eliminar Presupuesto</h2>
 <p>¿Está seguro de eliminar este registro?</p>
@@ -19,10 +20,10 @@
 }
 
 body {
-    background: linear-gradient(135deg, #eef2f7, #dce6f2);
+    background: linear-gradient(135deg, #fff, #eaf0e9);
     margin: 0;
     padding: 40px 20px;
-    color: #2c3e50;
+    color: #29332c;
 }
 
 h2, h3 {
@@ -66,8 +67,8 @@ textarea {
 
 input:focus, textarea:focus {
     outline: none;
-    border-color: #4a90e2;
-    box-shadow: 0 0 0 3px rgba(74,144,226,.2);
+    border-color: #6d8b72;
+    box-shadow: 0 0 0 3px rgba(109,139,114,.18);
 }
 
 /* =======================
@@ -79,7 +80,7 @@ button {
     padding: 12px;
     border: none;
     border-radius: 10px;
-    background: linear-gradient(135deg, #4a90e2, #357ABD);
+    background: linear-gradient(135deg, #6d8b72, #45634b);
     color: white;
     font-size: 15px;
     font-weight: bold;
@@ -106,7 +107,7 @@ table {
 }
 
 thead {
-    background: #4a90e2;
+background: #343433;
     color: white;
 }
 
@@ -121,7 +122,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-    background: #f4f8ff;
+    background: #f4f7f3;
 }
 
 /* Estado pagado */
@@ -141,12 +142,12 @@ tfoot tr {
 a {
     text-decoration: none;
     font-weight: 600;
-    color: #357ABD;
+    color: #45634b;
     transition: .2s;
 }
 
 a:hover {
-    color: #1f5fa8;
+    color: #334c38;
 }
 
 td a {
@@ -209,3 +210,4 @@ td a {
 }
 
 </style>
+<link rel="stylesheet" href="{% static 'css/app-theme.css' %}?v=2">

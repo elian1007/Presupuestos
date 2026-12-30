@@ -1,5 +1,7 @@
 {% load static %}
 <script src="{% static 'js/moneda.js' %}"></script>
+<main class="app-form-page">
+<h2>Editar pago</h2>
 <form method="post">
     {% csrf_token %}
 
@@ -11,4 +13,6 @@
 
     <button type="submit">Guardar</button>
 </form>
+</main>
+<link rel="stylesheet" href="{% static 'css/app-theme.css' %}?v=2">
 

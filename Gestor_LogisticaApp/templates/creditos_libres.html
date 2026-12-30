@@ -7,11 +7,34 @@
     <script src="{% static 'js/moneda.js' %}"></script>
     <link rel="stylesheet" href="{% static 'css/presupuestos.css' %}">
     <link rel="stylesheet" href="{% static 'css/creditos_libres.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app-theme.css' %}?v=2">
 </head>
 <body>
 <div class="cl-wrap">
-    <h2>Créditos con abonos libres</h2>
+    <header class="cl-heading">
+        <h2>Créditos con abonos libres</h2>
+        <a class="cl-btn cl-back" href="{% url 'lista_presupuestos' %}">Volver a presupuestos</a>
+    </header>
     {% if error %}<p class="cl-error">{{ error }}</p>{% endif %}
+
+    <section class="cl-overview" aria-label="Resumen general de créditos">
+        <article class="cl-stat">
+            <span>Créditos registrados</span>
+            <strong>{{ resumen.cantidad }}</strong>
+        </article>
+        <article class="cl-stat">
+            <span>Total de créditos</span>
+            <strong>${{ resumen.total|miles }}</strong>
+        </article>
+        <article class="cl-stat">
+            <span>Total abonado</span>
+            <strong>${{ resumen.pagado|miles }}</strong>
+        </article>
+        <article class="cl-stat cl-stat-balance">
+            <span>Saldo pendiente</span>
+            <strong>${{ resumen.saldo|miles }}</strong>
+        </article>
+    </section>
 
     <div class="cl-card">
         <h3>Nuevo crédito</h3>
@@ -28,38 +51,57 @@
 
     {% for c in creditos %}
     <div class="cl-card">
-        <h3>{{ c.descripcion }}</h3>
-        <div class="cl-resumen">
-            <span>Total: {{ c.total|miles }}</span>
-            <span>Pagado: {{ c.pagado|miles }}</span>
-            {% if c.saldo <= 0 %}
-                <span class="cl-pagado">✔ Pagado</span>
+        <header class="cl-credit-heading">
+            <h3>{{ c.descripcion }}</h3>
+            {% if c.saldo_pendiente <= 0 %}
+                <span class="cl-status cl-status-paid">Pagado</span>
+            {% elif c.total_abonado > 0 %}
+                <span class="cl-status cl-status-progress">En curso</span>
             {% else %}
-                <span class="cl-saldo">Saldo: {{ c.saldo|miles }}</span>
+                <span class="cl-status cl-status-pending">Pendiente</span>
             {% endif %}
+        </header>
+        <div class="cl-resumen">
+            <div><span>Total</span><strong>${{ c.total|miles }}</strong></div>
+            <div><span>Abonado</span><strong>${{ c.total_abonado|miles }}</strong></div>
+            <div><span>Saldo pendiente</span><strong class="cl-saldo">${{ c.saldo_pendiente|miles }}</strong></div>
+        </div>
+        <div class="cl-progress" role="progressbar" aria-label="Porcentaje pagado"
+             aria-valuenow="{{ c.porcentaje_pagado|floatformat:'0u' }}" aria-valuemin="0" aria-valuemax="100">
+            <span style="width: {{ c.porcentaje_pagado|floatformat:'0u' }}%"></span>
+        </div>
+        <p class="cl-progress-label">{{ c.porcentaje_pagado|floatformat:'0u' }}% pagado</p>
+
+        <div class="cl-action-grid">
+            <section class="cl-action-panel">
+                <h4>Registrar un abono</h4>
+                <form method="post" class="cl-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="abonar">
+                    <input type="hidden" name="credito_id" value="{{ c.id }}">
+                    <input type="text" class="moneda" name="monto" placeholder="Monto del abono" aria-label="Monto del abono" required>
+                    <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" aria-label="Fecha del abono" required>
+                    <input type="text" name="nota" placeholder="Nota (opcional)" aria-label="Nota del abono">
+                    <button type="submit" class="cl-btn">Registrar abono</button>
+                </form>
+            </section>
+
+            <section class="cl-action-panel">
+                <h4>Ajustar el total</h4>
+                <form method="post" class="cl-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="ajustar_total">
+                    <input type="hidden" name="credito_id" value="{{ c.id }}">
+                    <input type="text" class="moneda" name="monto" placeholder="Monto que se agrega" aria-label="Monto que se agrega al crédito" required>
+                    <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" aria-label="Fecha del ajuste" required>
+                    <input type="text" name="nota" placeholder="Nota (opcional)" aria-label="Nota del ajuste">
+                    <button type="submit" class="cl-btn cl-btn-secondary">Agregar al total</button>
+                </form>
+            </section>
         </div>
 
-        <form method="post" class="cl-form">
-            {% csrf_token %}
-            <input type="hidden" name="accion" value="abonar">
-            <input type="hidden" name="credito_id" value="{{ c.id }}">
-            <input type="text" class="moneda" name="monto" placeholder="Monto del abono" required>
-            <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required>
-            <input type="text" name="nota" placeholder="Nota">
-            <button type="submit" class="cl-btn">Registrar abono</button>
-        </form>
-
-        <form method="post" class="cl-form">
-            {% csrf_token %}
-            <input type="hidden" name="accion" value="ajustar_total">
-            <input type="hidden" name="credito_id" value="{{ c.id }}">
-            <input type="text" class="moneda" name="monto" placeholder="Monto a agregar al crédito" required>
-            <input type="date" name="fecha" value="{{ hoy|date:'Y-m-d' }}" required>
-            <input type="text" name="nota" placeholder="Nota del ajuste">
-            <button type="submit" class="cl-btn">Agregar al total</button>
-        </form>
-
         {% if c.ajustes.all %}
+        <h4 class="cl-history-title">Historial de ajustes</h4>
         <table>
             <thead><tr><th>Fecha</th><th>Se agregó</th><th>Total anterior</th><th>Total nuevo</th><th>Nota</th></tr></thead>
             <tbody>
@@ -76,6 +118,7 @@
         </table>
         {% endif %}
 
+        <h4 class="cl-history-title">Historial de abonos</h4>
         <table>
             <thead><tr><th>Fecha</th><th>Monto</th><th>Nota</th><th>Acciones</th></tr></thead>
             <tbody>

@@ -1,0 +1,167 @@
+{% load static helpers %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calculadora de vacaciones</title>
+    <link rel="stylesheet" href="{% static 'css/app-theme.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/calculadora_vacaciones.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <script src="{% static 'js/calculadora_vacaciones.js' %}" defer></script>
+</head>
+<body>
+<main class="vacaciones-page">
+    <header class="vacaciones-heading">
+        <div>
+            <p class="vacaciones-eyebrow">Planeación laboral</p>
+            <h1>Calculadora de vacaciones</h1>
+            <p>Indica cuántos días hábiles tomarás y desde qué fecha quieres empezar.</p>
+        </div>
+        <a class="vacaciones-back" href="{% url 'lista_presupuestos' %}">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver
+        </a>
+    </header>
+
+    <section class="vacaciones-panel" aria-labelledby="vacaciones-form-title">
+        <div class="vacaciones-section-heading">
+            <span class="vacaciones-icon"><i class="fa-solid fa-calculator" aria-hidden="true"></i></span>
+            <div>
+                <h2 id="vacaciones-form-title">Ingresa los días y la fecha de inicio</h2>
+                <p>El cálculo usa el salario mensual dividido entre 30.</p>
+            </div>
+        </div>
+
+        {% if error %}
+        <p class="vacaciones-error" role="alert">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ error }}
+        </p>
+        {% endif %}
+
+        <form method="post" class="vacaciones-form">
+            {% csrf_token %}
+            <label class="vacaciones-salario">Salario mensual base para vacaciones
+                <span>Usa el salario ordinario; no incluyas horas extra ni pagos por trabajo en días de descanso obligatorio.</span>
+                <div class="vacaciones-input-money">
+                    <span aria-hidden="true">$</span>
+                    <input type="number" name="salario" min="1" max="999999999999" step="1" inputmode="numeric"
+                           value="{{ valores.salario }}" required>
+                </div>
+            </label>
+
+            <fieldset class="vacaciones-rango-fechas">
+                <legend>Inicio de vacaciones</legend>
+                <label>Desde
+                    <input id="vacaciones-fecha-inicio" type="date" name="fecha_inicio"
+                           value="{{ valores.fecha_inicio }}" required>
+                </label>
+                <p>El sistema marcará tus días hábiles y calculará automáticamente la fecha Hasta.</p>
+            </fieldset>
+
+            <fieldset class="vacaciones-conceptos">
+                <legend>Conceptos a estimar</legend>
+                <label>Prima / bono <span>Días indicados</span>
+                    <input type="number" name="dias_prima" min="0" max="360" step="0.01"
+                           value="{{ valores.dias_prima }}" required>
+                </label>
+                <label>Días en dinero <span>Días indicados</span>
+                    <input type="number" name="dias_dinero" min="0" max="360" step="0.01"
+                           value="{{ valores.dias_dinero }}" required>
+                </label>
+                <div class="vacaciones-dias-calculados">
+                    <label for="vacaciones-dias">Días hábiles de vacaciones
+                        <span>Solo se cuentan días hábiles completos.</span>
+                    </label>
+                    <input id="vacaciones-dias" type="number" name="dias_vacaciones"
+                           min="1" max="360" step="1" value="{{ valores.dias_vacaciones }}" required>
+                </div>
+            </fieldset>
+
+            <p id="vacaciones-seleccion-error" class="vacaciones-error" role="alert" hidden></p>
+            {% if not resultado %}
+            <p id="vacaciones-fecha-fin-previa" class="vacaciones-rango-resumen" aria-live="polite" hidden></p>
+            {% endif %}
+            <button type="submit"><i class="fa-solid fa-calculator" aria-hidden="true"></i> Calcular pago y fechas</button>
+        </form>
+
+        {% if resultado %}
+        <section class="vacaciones-resultado" aria-live="polite" aria-labelledby="vacaciones-resultado-title">
+            <div class="vacaciones-total">
+                <span id="vacaciones-resultado-title">Total estimado de los conceptos</span>
+                <strong>${{ resultado.total|miles }}</strong>
+                <small>Valor diario de referencia: ${{ resultado.valor_dia|miles }}</small>
+            </div>
+            <dl class="vacaciones-desglose">
+                <div><dt>Prima / bono</dt><dd>${{ resultado.prima|miles }}</dd></div>
+                <div><dt>Días en dinero</dt><dd>${{ resultado.dinero|miles }}</dd></div>
+                <div class="vacaciones-pago"><dt>Pago estimado de vacaciones</dt><dd>${{ resultado.vacaciones|miles }}</dd></div>
+            </dl>
+            <p class="vacaciones-rango-resumen">
+                Rango: {{ resultado.fecha_inicio|date:"d/m/Y" }} al {{ resultado.fecha_fin|date:"d/m/Y" }}
+                · {{ resultado.dias_vacaciones }} días hábiles de vacaciones
+            </p>
+        </section>
+        {% endif %}
+    </section>
+
+    <section class="vacaciones-anual-panel" aria-labelledby="vacaciones-anual-title">
+        <header class="vacaciones-anual-heading">
+            <div>
+                <p class="vacaciones-eyebrow">Colombia · {{ año_calendario }}</p>
+                <h2 id="vacaciones-anual-title">Calendario anual de festivos</h2>
+                <p>Haz clic en un día hábil para elegir “Desde”. El calendario marcará la cantidad de días que indiques y calculará “Hasta”.</p>
+            </div>
+        </header>
+        <div class="vacaciones-calendarios" id="calendario-vacaciones">
+            {% for mes in calendarios %}
+            <section class="vacaciones-mes" aria-label="{{ mes.mes_nombre|capfirst }} {{ mes.año }}">
+                <h3>{{ mes.mes_nombre|capfirst }} {{ mes.año }}</h3>
+                <div class="vacaciones-dias-semana" aria-hidden="true">
+                    <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span>
+                    <span>Vie</span><span>Sáb</span><span>Dom</span>
+                </div>
+                {% for semana in mes.semanas %}
+                <div class="vacaciones-mes-grid">
+                    {% for dia in semana %}
+                        {% if dia.en_mes and dia.en_año %}
+                        <button type="button"
+                                class="vacaciones-dia{% if dia.es_fin_semana %} vacaciones-dia-no-habil{% endif %}{% if dia.festivos %} vacaciones-dia-festivo{% endif %}"
+                                data-fecha="{{ dia.fecha|date:'Y-m-d' }}"
+                                data-habil="{% if dia.es_habil %}true{% else %}false{% endif %}"
+                                aria-label="{{ dia.fecha|date:'d/m/Y' }}{% if dia.festivos %}, festivo: {{ dia.festivos|join:', ' }}{% elif dia.es_fin_semana %}, fin de semana{% endif %}"
+                                title="{% if dia.festivos %}{{ dia.festivos|join:', ' }}{% elif dia.es_fin_semana %}Fin de semana{% endif %}">
+                            {{ dia.fecha.day }}
+                            {% if dia.festivos %}<small aria-hidden="true">F</small>{% endif %}
+                        </button>
+                        {% else %}
+                        <span class="vacaciones-dia vacaciones-dia-fuera" aria-hidden="true">{{ dia.fecha.day }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </section>
+            {% endfor %}
+        </div>
+        <div class="vacaciones-leyenda" aria-label="Leyenda del calendario">
+            <span><i class="leyenda-tomado"></i> Día hábil dentro del rango</span>
+            <span><i class="leyenda-no-habil"></i> Fin de semana</span>
+            <span><i class="leyenda-festivo"></i> Festivo colombiano</span>
+        </div>
+        <details class="vacaciones-lista-festivos">
+            <summary>Ver todos los festivos del calendario mostrado</summary>
+            <ul>
+                {% for festivo in festivos_lista %}
+                <li><time datetime="{{ festivo.fecha|date:'Y-m-d' }}">{{ festivo.fecha|date:"d/m/Y" }}</time> · {{ festivo.nombre }}</li>
+                {% endfor %}
+            </ul>
+        </details>
+    </section>
+
+    <aside class="vacaciones-legal" aria-labelledby="vacaciones-legal-title">
+        <h2 id="vacaciones-legal-title"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Referencia legal colombiana</h2>
+        <p>Los artículos 186 y 192 del Código Sustantivo del Trabajo establecen 15 días hábiles de vacaciones por cada año de servicio y la remuneración con el salario ordinario vigente al iniciar el disfrute. Si el salario es variable, se toma el promedio del último año de servicio.</p>
+        <p>La prima / bono y los días en dinero se suman como conceptos adicionales según los días que ingreses; no hacen parte del cálculo legal del pago de vacaciones. Es una estimación: confirma tu base salarial y los días reconocidos con tu empleador.</p>
+    </aside>
+</main>
+</body>
+</html>

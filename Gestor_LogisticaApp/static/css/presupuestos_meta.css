@@ -5,8 +5,8 @@
 body {
     margin: 0;
     padding: 32px 20px;
-    background: linear-gradient(145deg, #f3f5fc, #eef2f8);
-    color: #242a3b;
+    background: linear-gradient(145deg, #f7f9f6, #edf2ec);
+    color: #29332c;
     font-family: Inter, Arial, sans-serif;
 }
 
@@ -48,7 +48,7 @@ body {
 
 .meta-eyebrow {
     margin: 0 0 6px;
-    color: #5b61dd;
+    color: #45634b;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: .1em;
@@ -65,7 +65,7 @@ body {
     padding: 0 17px;
     border: 0;
     border-radius: 10px;
-    background: #555bd1;
+    background: linear-gradient(135deg, #6d8b72, #45634b);
     color: #fff;
     font: inherit;
     font-weight: 700;
@@ -77,7 +77,7 @@ body {
 .meta-back:hover,
 .meta-form button:not(:disabled):hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(85, 91, 209, .24);
+    box-shadow: 0 6px 16px rgba(69, 99, 75, .2);
 }
 
 .meta-form button:disabled {
@@ -127,8 +127,8 @@ body {
     flex: 0 0 44px;
     place-items: center;
     border-radius: 13px;
-    background: #eff0ff;
-    color: #555bd1;
+    background: #e8efe8;
+    color: #45634b;
     font-size: 18px;
 }
 
@@ -160,8 +160,8 @@ body {
     height: 28px;
     place-items: center;
     border-radius: 50%;
-    background: #e8e9ff;
-    color: #4b51c4;
+    background: #dce8dd;
+    color: #435248;
     content: counter(steps);
     font-size: 13px;
     font-weight: 800;
@@ -188,7 +188,7 @@ body {
 .meta-example i,
 .meta-note i {
     margin-right: 5px;
-    color: #555bd1;
+    color: #45634b;
 }
 
 .meta-stats,
@@ -217,7 +217,7 @@ body {
 
 .meta-stat span i {
     margin-right: 5px;
-    color: #6268dd;
+    color: #45634b;
 }
 
 .meta-stat strong {
@@ -317,8 +317,8 @@ body {
 
 .meta-form input:focus,
 .meta-form select:focus {
-    border-color: #6268dd;
-    outline: 3px solid rgba(98, 104, 221, .15);
+    border-color: #6d8b72;
+    outline: 3px solid rgba(109, 139, 114, .18);
 }
 
 .meta-card {
@@ -343,12 +343,12 @@ body {
     overflow: hidden;
     border: 1px solid #e6e9f1;
     border-radius: 14px;
-    background: linear-gradient(120deg, #f8f8ff, #fff8f1);
+    background: linear-gradient(120deg, #f4f7f3, #f9fbf8);
 }
 
 .meta-vision-photo {
     min-height: 235px;
-    background: linear-gradient(145deg, #e5e7ff, #fce9d9);
+    background: linear-gradient(145deg, #e8efe8, #f1f5ef);
 }
 
 .meta-vision-photo img {
@@ -367,7 +367,7 @@ body {
     flex-direction: column;
     gap: 9px;
     padding: 24px;
-    color: #565d9a;
+    color: #435248;
     text-align: center;
 }
 
@@ -392,7 +392,7 @@ body {
 
 .meta-vision-content h3 {
     margin: 0;
-    color: #353b64;
+    color: #29332c;
     font-size: 19px;
 }
 
@@ -435,7 +435,7 @@ body {
     padding: 0 13px;
     border: 0;
     border-radius: 9px;
-    background: #555bd1;
+    background: linear-gradient(135deg, #6d8b72, #45634b);
     color: #fff;
     font: inherit;
     font-size: 11px;
@@ -485,8 +485,8 @@ body {
 }
 
 .meta-status-done {
-    background: #e8efff;
-    color: #3e59ae;
+    background: #edf0f1;
+    color: #4e5e62;
 }
 
 .meta-analysis {
@@ -514,7 +514,7 @@ body {
 }
 
 .meta-kpi-goal {
-    background: #f2f3ff;
+    background: #edf2ec;
 }
 
 .meta-progresses {
@@ -541,7 +541,7 @@ body {
     height: 10px;
     overflow: hidden;
     border-radius: 20px;
-    background: #e8eaf3;
+    background: #dce5dc;
 }
 
 .meta-progress span {
@@ -552,7 +552,7 @@ body {
 }
 
 .meta-progress-raised {
-    background: linear-gradient(90deg, #777bea, #545bd4);
+    background: linear-gradient(90deg, #9cb7a0, #45634b);
 }
 
 .meta-progress-paid {
@@ -565,15 +565,15 @@ body {
     gap: 12px;
     margin: 19px 0;
     padding: 14px 16px;
-    border: 1px solid #dce5ff;
+    border: 1px solid #dce8dd;
     border-radius: 11px;
-    background: #f5f7ff;
-    color: #48529a;
+    background: #f4f7f3;
+    color: #435248;
 }
 
 .meta-insight > i {
     margin-top: 2px;
-    color: #5961d9;
+    color: #45634b;
 }
 
 .meta-insight strong {
@@ -671,7 +671,7 @@ body {
 
 .meta-help summary i {
     margin-right: 6px;
-    color: #6268dd;
+    color: #45634b;
 }
 
 .meta-history {
@@ -698,8 +698,8 @@ body {
     margin-left: 5px;
     place-items: center;
     border-radius: 20px;
-    background: #eff0ff;
-    color: #555bd1;
+    background: #e8efe8;
+    color: #45634b;
     font-size: 11px;
     vertical-align: 2px;
 }
@@ -744,14 +744,14 @@ body {
     margin-top: 6px;
     overflow: hidden;
     border-radius: 10px;
-    background: #e8eaf3;
+    background: #dce5dc;
 }
 
 .meta-source-progress span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #6268dd;
+    background: #6d8b72;
 }
 
 .meta-delta {

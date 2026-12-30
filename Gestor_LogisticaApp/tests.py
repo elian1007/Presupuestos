@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import (
-    Deuda, EventoCalendario, FuentePresupuesto, MetaPresupuesto, Pago,
+    AbonoLibre, Deuda, EventoCalendario, FuentePresupuesto, MetaPresupuesto, Pago,
     Presupuesto, CreditoLibre, AjusteCreditoLibre,
 )
 from .views import _festivos_colombia
@@ -209,6 +209,30 @@ class CalendarioEventosTests(TestCase):
 
 
 class CreditosAbonosTests(TestCase):
+    def test_free_credits_page_shows_aggregates_and_payment_status(self):
+        credito = CreditoLibre.objects.create(
+            descripcion='Préstamo de prueba',
+            total=Decimal('1000.00'),
+            fecha=date(2026, 12, 26),
+        )
+        AbonoLibre.objects.create(
+            credito=credito,
+            monto=Decimal('250.00'),
+            fecha=date(2026, 12, 27),
+        )
+
+        response = self.client.get(reverse('creditos_libres'))
+
+        self.assertEqual(response.context['resumen'], {
+            'cantidad': 1,
+            'total': Decimal('1000.00'),
+            'pagado': Decimal('250.00'),
+            'saldo': Decimal('750.00'),
+        })
+        self.assertContains(response, 'En curso')
+        self.assertContains(response, '25% pagado')
+        self.assertContains(response, 'style="width: 25%"')
+
     def test_post_creates_payment_for_debt(self):
         deuda = Deuda.objects.create(
             descripcion='Credito de prueba',
@@ -550,4 +574,108 @@ class MetasPresupuestoTests(TestCase):
         )
 
         self.assertTrue(FuentePresupuesto.objects.filter(pk=fuente.pk).exists())
+
+
+class CalculadoraVacacionesTests(TestCase):
+    def test_page_is_linked_from_the_budget_list(self):
+        response = self.client.get(reverse('calculadora_vacaciones'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Referencia legal colombiana')
+        self.assertEqual(response.context['año_calendario'], 2027)
+        self.assertEqual(len(response.context['calendarios']), 12)
+        self.assertEqual(len(response.context['festivos_lista']), 18)
+        self.assertTrue(
+            any(
+                festivo['fecha'] == date(2027, 1, 1)
+                and festivo['nombre'] == 'Año Nuevo'
+                for festivo in response.context['festivos_lista']
+            )
+        )
+        self.assertContains(
+            self.client.get(reverse('lista_presupuestos')),
+            reverse('calculadora_vacaciones'),
+        )
+
+    def test_calculates_daily_pay_and_user_provided_concepts(self):
+        response = self.client.post(
+            reverse('calculadora_vacaciones'),
+            {
+                'salario': '2805540',
+                'dias_prima': '11',
+                'dias_dinero': '7',
+                'dias_vacaciones': '8',
+                'fecha_inicio': '2027-03-12',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['resultado']['valor_dia'], Decimal('93518'))
+        self.assertEqual(response.context['resultado']['prima'], Decimal('1028698'))
+        self.assertEqual(response.context['resultado']['dinero'], Decimal('654626'))
+        self.assertEqual(response.context['resultado']['vacaciones'], Decimal('748144'))
+        self.assertEqual(response.context['resultado']['total'], Decimal('2431468'))
+        self.assertEqual(response.context['resultado']['dias_vacaciones'], 8)
+        self.assertEqual(response.context['resultado']['fecha_fin'], date(2027, 3, 24))
+        self.assertEqual(response.context['resultado']['fechas_vacaciones'], [
+            date(2027, 3, 12),
+            date(2027, 3, 15),
+            date(2027, 3, 16),
+            date(2027, 3, 17),
+            date(2027, 3, 18),
+            date(2027, 3, 19),
+            date(2027, 3, 23),
+            date(2027, 3, 24),
+        ])
+        self.assertContains(response, 'días hábiles de vacaciones')
+        self.assertContains(response, '24/03/2027')
+
+    def test_rejects_weekend_or_holiday_as_first_vacation_day(self):
+        for fecha in ('2027-03-13', '2027-03-22'):
+            with self.subTest(fecha=fecha):
+                response = self.client.post(
+                    reverse('calculadora_vacaciones'),
+                    {
+                        'salario': '2805540',
+                        'dias_prima': '0',
+                        'dias_dinero': '0',
+                        'dias_vacaciones': '8',
+                        'fecha_inicio': fecha,
+                    },
+                )
+
+                self.assertContains(response, 'El primer día debe ser hábil')
+                self.assertIsNone(response.context['resultado'])
+
+    def test_calendar_expands_when_calculated_end_crosses_into_next_year(self):
+        response = self.client.post(
+            reverse('calculadora_vacaciones'),
+            {
+                'salario': '2805540',
+                'dias_prima': '0',
+                'dias_dinero': '0',
+                'dias_vacaciones': '8',
+                'fecha_inicio': '2027-12-24',
+            },
+        )
+
+        self.assertEqual(response.context['resultado']['fecha_fin'], date(2028, 1, 4))
+        self.assertEqual(len(response.context['calendarios']), 24)
+        self.assertContains(response, 'Colombia · 2027')
+        self.assertContains(response, 'Enero 2028')
+
+    def test_rejects_negative_concept_days(self):
+        response = self.client.post(
+            reverse('calculadora_vacaciones'),
+            {
+                'salario': '2805540',
+                'dias_prima': '0',
+                'dias_dinero': '-1',
+                'dias_vacaciones': '8',
+                'fecha_inicio': '2026-03-12',
+            },
+        )
+
+        self.assertIsNone(response.context['resultado'])
+        self.assertContains(response, 'días válidos')
 

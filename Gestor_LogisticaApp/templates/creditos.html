@@ -3,6 +3,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Créditos</title>
     <script src="{% static 'js/moneda.js' %}"></script>
 </head>
@@ -143,13 +144,13 @@
 
 <style>
 :root {
-    --primary: #6c63ff;
-    --primary-dark: #554ee0;
+    --primary: #6d8b72;
+    --primary-dark: #45634b;
     --success: #22c55e;
     --danger: #ef4444;
     --text: #1f2937;
     --subtext: #6b7280;
-    --bg-glass: rgba(255,255,255,0.75);
+    --bg-glass: #fff;
 }
 
 /* RESET */
@@ -162,21 +163,22 @@
 /* BODY */
 body {
     font-family: 'Inter', 'Segoe UI', sans-serif;
-    background: radial-gradient(circle at top, #7c7cff, #4c1d95);
+    background: radial-gradient(circle at top, #fff, #eaf0e9);
     min-height: 100vh;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
+    padding: 32px 16px;
 }
 
 /* CONTENEDOR */
 .contenedor {
-    width: 540px;
-    padding: 25px;
-    border-radius: 20px;
+    width: min(660px, 100%);
+    padding: 28px;
+    border: 1px solid #dce5dc;
+    border-radius: 22px;
     background: var(--bg-glass);
-    backdrop-filter: blur(12px);
-    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    box-shadow: 0 20px 55px rgba(35,50,39,0.12);
 }
 
 /* TITULOS */
@@ -201,15 +203,15 @@ input {
     width: 100%;
     padding: 12px;
     border-radius: 10px;
-    border: 1px solid transparent;
-    background: rgba(255,255,255,0.9);
+    border: 1px solid #dce5dc;
+    background: #fbfcfa;
     outline: none;
     transition: all 0.25s ease;
 }
 
 input:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(108,99,255,0.2);
+    box-shadow: 0 0 0 3px rgba(109,139,114,0.18);
 }
 
 /* BOTONES */
@@ -244,10 +246,11 @@ button:hover {
 /* TARJETAS */
 .card {
     margin-top: 15px;
-    padding: 16px;
+    padding: 20px;
+    border: 1px solid #dce5dc;
     border-radius: 16px;
     background: white;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    box-shadow: 0 8px 24px rgba(35,50,39,0.08);
     position: relative;
     overflow: hidden;
 }
@@ -270,3 +273,4 @@ button:hover {
     color: var(--text);
 }
 </style>
+<link rel="stylesheet" href="{% static 'css/app-theme.css' %}?v=2">

@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
-from django.db.models import F, Sum, Value
+from django.db.models import Case, ExpressionWrapper, F, Sum, Value, When
 from django.db.models.functions import Coalesce
 from django.core.files.storage import default_storage
 from Gestor_LogisticaApp.models import (
@@ -13,7 +13,7 @@ from django.db.models import DecimalField
 from datetime import date, datetime, timedelta
 from datetime import date
 from calendar import Calendar, monthrange
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from django.utils.dateparse import parse_date
 from django.db import transaction
 from django.db.models import F, Sum, Value, DecimalField
@@ -677,8 +677,41 @@ def creditos_libres(request):
         if not error:
             return redirect('creditos_libres')
 
-    creditos = CreditoLibre.objects.prefetch_related('abonos', 'ajustes')
-    return render(request, 'creditos_libres.html', {'creditos': creditos, 'error': error, 'hoy': date.today()})
+    creditos = list(
+        CreditoLibre.objects.annotate(
+            total_abonado=Coalesce(
+                Sum('abonos__monto'),
+                Value(Decimal('0')),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            )
+        ).annotate(
+            saldo_pendiente=Case(
+                When(total__gt=F('total_abonado'), then=F('total') - F('total_abonado')),
+                default=Value(Decimal('0')),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            ),
+            porcentaje_pagado=Case(
+                When(total__lte=0, then=Value(100)),
+                When(total_abonado__gte=F('total'), then=Value(100)),
+                default=ExpressionWrapper(
+                    F('total_abonado') * Value(100) / F('total'),
+                    output_field=DecimalField(max_digits=6, decimal_places=2),
+                ),
+                output_field=DecimalField(max_digits=6, decimal_places=2),
+            ),
+        ).prefetch_related('abonos', 'ajustes')
+    )
+    resumen = {
+        'cantidad': len(creditos),
+        'total': sum((credito.total for credito in creditos), Decimal('0')),
+        'pagado': sum((credito.total_abonado for credito in creditos), Decimal('0')),
+        'saldo': sum((credito.saldo_pendiente for credito in creditos), Decimal('0')),
+    }
+    return render(
+        request,
+        'creditos_libres.html',
+        {'creditos': creditos, 'error': error, 'hoy': date.today(), 'resumen': resumen},
+    )
 
 
 def editar_abono_libre(request, id):
@@ -875,3 +908,182 @@ def _monto_presupuesto(valor):
     except (InvalidOperation, TypeError):
         return None
     return monto if monto.is_finite() and monto >= 0 else None
+
+
+def _fechas_vacaciones(fecha_inicio, cantidad_dias):
+    fechas_vacaciones = []
+    festivos_por_año = {}
+    fecha_actual = fecha_inicio
+
+    while len(fechas_vacaciones) < cantidad_dias:
+        if fecha_actual.weekday() < 5:
+            festivos = festivos_por_año.get(fecha_actual.year)
+            if festivos is None:
+                festivos = _festivos_colombia(fecha_actual.year)
+                festivos_por_año[fecha_actual.year] = festivos
+            if fecha_actual not in festivos:
+                fechas_vacaciones.append(fecha_actual)
+        if len(fechas_vacaciones) < cantidad_dias:
+            try:
+                fecha_actual += timedelta(days=1)
+            except OverflowError:
+                return None
+    return fechas_vacaciones
+
+
+def _calendario_anual_vacaciones(año):
+    nombres_meses = (
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    )
+    calendarios = []
+    festivos = _festivos_colombia(año)
+    for mes in range(1, 13):
+        semanas = []
+        for semana in Calendar(firstweekday=0).monthdatescalendar(año, mes):
+            semanas.append([
+                {
+                    'fecha': fecha,
+                    'en_mes': fecha.month == mes,
+                    'en_año': fecha.year == año,
+                    'festivos': festivos.get(fecha, []),
+                    'es_fin_semana': fecha.weekday() >= 5,
+                    'es_habil': (
+                        fecha.year == año
+                        and fecha.weekday() < 5
+                        and fecha not in festivos
+                    ),
+                }
+                for fecha in semana
+            ])
+        calendarios.append({
+            'mes_nombre': nombres_meses[mes - 1],
+            'año': año,
+            'semanas': semanas,
+        })
+    lista_festivos = [
+        {'fecha': fecha, 'nombre': nombre}
+        for fecha, nombres in sorted(festivos.items())
+        for nombre in nombres
+    ]
+    return calendarios, lista_festivos
+
+
+def calculadora_vacaciones(request):
+    valores = {
+        'salario': '2805540',
+        'dias_prima': '11',
+        'dias_dinero': '7',
+        'dias_vacaciones': '8',
+        'fecha_inicio': '',
+    }
+    resultado = None
+    error = None
+    años = (2027,)
+
+    if request.method == 'POST':
+        valores = {
+            campo: request.POST.get(campo, '').strip()
+            for campo in valores
+        }
+        try:
+            salario = Decimal(valores['salario'])
+            dias = {
+                concepto: Decimal(valores[campo])
+                for concepto, campo in (
+                    ('prima', 'dias_prima'),
+                    ('dinero', 'dias_dinero'),
+                    ('vacaciones', 'dias_vacaciones'),
+                )
+            }
+        except InvalidOperation:
+            error = 'Ingresa un salario y una cantidad de días válidos.'
+        else:
+            if (
+                not salario.is_finite()
+                or any(not cantidad.is_finite() for cantidad in dias.values())
+            ):
+                error = 'Ingresa un salario y una cantidad de días válidos.'
+            elif (
+                salario <= 0
+                or salario > Decimal('999999999999')
+                or any(
+                    cantidad < 0 or cantidad > 360
+                    for concepto, cantidad in dias.items()
+                    if concepto != 'vacaciones'
+                )
+                or dias['vacaciones'] < 1
+                or dias['vacaciones'] > 360
+                or dias['vacaciones'] != dias['vacaciones'].to_integral_value()
+            ):
+                error = (
+                    'El salario debe estar entre 1 y 999.999.999.999 y cada concepto '
+                    'debe tener días válidos; las vacaciones deben ser de 1 a 360 días hábiles enteros.'
+                )
+            else:
+                fecha_inicio = parse_date(valores['fecha_inicio'])
+                if fecha_inicio is None:
+                    error = 'Selecciona una fecha Desde válida.'
+                elif not 1900 <= fecha_inicio.year <= 9997:
+                    error = 'Selecciona una fecha Desde entre los años 1900 y 9997.'
+                elif (
+                    fecha_inicio.weekday() >= 5
+                    or fecha_inicio in _festivos_colombia(fecha_inicio.year)
+                ):
+                    error = 'El primer día debe ser hábil: lunes a viernes y no festivo.'
+                else:
+                    fechas_vacaciones = _fechas_vacaciones(
+                        fecha_inicio,
+                        int(dias['vacaciones']),
+                    )
+                    if fechas_vacaciones is None:
+                        error = 'No se pudo completar el calendario con esa fecha Desde.'
+                    else:
+                        valor_dia = salario / Decimal('30')
+                        montos = {
+                            concepto: (valor_dia * cantidad).quantize(
+                                Decimal('1'),
+                                rounding=ROUND_HALF_UP,
+                            )
+                            for concepto, cantidad in dias.items()
+                        }
+                        resultado = {
+                            'valor_dia': valor_dia.quantize(
+                                Decimal('1'),
+                                rounding=ROUND_HALF_UP,
+                            ),
+                            'prima': montos['prima'],
+                            'dinero': montos['dinero'],
+                            'vacaciones': montos['vacaciones'],
+                            'total': sum(montos.values(), Decimal('0')),
+                            'dias_vacaciones': len(fechas_vacaciones),
+                            'fecha_inicio': fecha_inicio,
+                            'fecha_fin': fechas_vacaciones[-1],
+                            'fechas_vacaciones': fechas_vacaciones,
+                        }
+
+        fecha_inicio = parse_date(valores['fecha_inicio'])
+        if fecha_inicio and 1900 <= fecha_inicio.year <= 9998:
+            años = (fecha_inicio.year,)
+            if resultado and resultado['fecha_fin'].year != fecha_inicio.year:
+                años = tuple(range(fecha_inicio.year, resultado['fecha_fin'].year + 1))
+
+    calendarios = []
+    festivos_lista = []
+    for año in años:
+        calendario, festivos_del_año = _calendario_anual_vacaciones(año)
+        calendarios.extend(calendario)
+        festivos_lista.extend(festivos_del_año)
+
+    return render(
+        request,
+        'calculadora_vacaciones.html',
+        {
+            'valores': valores,
+            'resultado': resultado,
+            'error': error,
+            'año_calendario': años[0],
+            'calendarios': calendarios,
+            'festivos_lista': festivos_lista,
+        },
+    )
